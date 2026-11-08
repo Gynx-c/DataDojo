@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { RoadmapSwimlanes } from "@/components/roadmap-swimlanes";
 import { levelDetails, trackDetails, quizBankParsed } from "@/lib/content";
 
 const tracks = Object.entries(trackDetails) as Array<
@@ -41,6 +42,12 @@ export default function HomePage() {
                   className="rounded-full bg-stone-900 px-6 py-3 text-sm font-semibold text-stone-50 shadow-[0_12px_28px_rgba(28,25,23,0.22)] transition hover:bg-stone-700"
                 >
                   Explore quizzes
+                </Link>
+                <Link
+                  href="/roadmaps"
+                  className="rounded-full border border-emerald-300 bg-emerald-50 px-6 py-3 text-sm font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                >
+                  Explore learning paths
                 </Link>
                 <Link
                   href="/tools"
@@ -160,6 +167,8 @@ export default function HomePage() {
             ))}
           </div>
         </section>
+
+        <RoadmapSwimlanes />
 
         <section className="container-shell pb-24">
           <div className="grid gap-6 lg:grid-cols-3">

@@ -336,3 +336,25 @@ revoke all on function public.reset_quiz_progress(uuid, text) from public, anon,
 grant execute on function public.reset_quiz_progress(uuid, text) to service_role;
 revoke all on function public.get_missed_quiz_ids(text, text) from public;
 grant execute on function public.get_missed_quiz_ids(text, text) to authenticated;
+
+create table if not exists public.learning_path_progress (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  track text not null check (track in ('sql', 'excel', 'powerbi', 'python', 'statistics', 'data-cleaning')),
+  milestone_id text not null,
+  completed boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, track, milestone_id)
+);
+
+alter table public.learning_path_progress enable row level security;
+drop policy if exists "Users can read their own learning path progress" on public.learning_path_progress;
+create policy "Users can read their own learning path progress"
+  on public.learning_path_progress for select using (auth.uid() = user_id);
+revoke insert, update, delete on public.learning_path_progress from anon, authenticated;
+grant select on public.learning_path_progress to authenticated;
+grant insert, update on public.learning_path_progress to service_role;
+
+drop trigger if exists learning_path_progress_write_rate_limit on public.learning_path_progress;
+create trigger learning_path_progress_write_rate_limit
+  before insert or update on public.learning_path_progress
+  for each row execute function public.enforce_user_write_rate_limit();

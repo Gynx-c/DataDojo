@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { challenges } from "@/lib/challenges";
 import { levelSchema, trackSchema } from "@/lib/content";
+import { isLearningPathMilestone } from "@/lib/learning-path-milestones";
 import { enforceIpWriteLimit, IpRateLimitError } from "@/lib/server/progress-rate-limit";
 import { authenticateProgressRequest } from "@/lib/server/progress-supabase";
 
@@ -30,6 +31,12 @@ const writeSchema = z.discriminatedUnion("action", [
     action: z.literal("reset-quiz-progress"),
     track: trackSchema.nullable(),
   }).strict(),
+  z.object({
+    action: z.literal("set-learning-path-progress"),
+    track: trackSchema,
+    milestoneId: z.string().min(1).max(100),
+    completed: z.boolean(),
+  }).refine((value) => isLearningPathMilestone(value.track, value.milestoneId)).strict(),
 ]);
 
 async function readLimitedBody(request: Request, maxBytes: number) {
@@ -147,6 +154,17 @@ export async function POST(request: Request) {
       }
       case "reset-quiz-progress": {
         const { error } = await client.rpc("reset_quiz_progress", { p_user_id: userId, p_track: payload.data.track });
+        if (error) throw error;
+        break;
+      }
+      case "set-learning-path-progress": {
+        const { error } = await client.from("learning_path_progress").upsert({
+          user_id: userId,
+          track: payload.data.track,
+          milestone_id: payload.data.milestoneId,
+          completed: payload.data.completed,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id,track,milestone_id" });
         if (error) throw error;
         break;
       }

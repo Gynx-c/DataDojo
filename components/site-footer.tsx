@@ -12,6 +12,9 @@ export function SiteFooter() {
           <Link href="/quizzes" className="transition hover:text-stone-900 dark:hover:text-white">
             Quizzes
           </Link>
+          <Link href="/roadmaps" className="transition hover:text-stone-900 dark:hover:text-white">
+            Roadmaps
+          </Link>
           <Link href="/datasets" className="transition hover:text-stone-900 dark:hover:text-white">
             Datasets
           </Link>

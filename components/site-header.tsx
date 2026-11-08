@@ -10,6 +10,8 @@ import { signOut, supabase } from "@/lib/supabase";
 const navigation = [
   { href: "/", label: "Home" },
   { href: "/quizzes", label: "Quizzes" },
+  { href: "/roadmaps", label: "My Progress" },
+  { href: "/learning-roadmap", label: "Learning Roadmap" },
   { href: "/playground", label: "Playground" },
   { href: "/datasets", label: "Datasets" },
   { href: "/tools", label: "Tools" },

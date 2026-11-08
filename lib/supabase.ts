@@ -1,4 +1,5 @@
 import { createClient, type User } from "@supabase/supabase-js";
+import type { Track } from "@/lib/content";
 
 export type ProfileRecord = {
   id: string;
@@ -21,6 +22,11 @@ export type QuizResult = {
 export type ChallengeResult = {
   challenge_id: string;
   completed_at: string;
+};
+
+export type LearningPathProgressRecord = {
+  track: Track;
+  milestone_id: string;
 };
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -206,6 +212,26 @@ export async function getChallengeResults() {
 
   if (error) throw error;
   return (data ?? []) as ChallengeResult[];
+}
+
+export async function getLearningPathProgress() {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("learning_path_progress")
+    .select("track, milestone_id")
+    .eq("completed", true);
+  if (error) throw error;
+  return (data ?? []) as LearningPathProgressRecord[];
+}
+
+export async function saveLearningPathProgress(track: Track, milestoneId: string, completed: boolean) {
+  const response = await postAccountProgress({
+    action: "set-learning-path-progress",
+    track,
+    milestoneId,
+    completed,
+  });
+  if (!response) throw new Error("Sign in is required to sync learning-path progress.");
 }
 
 export async function saveChallengeResult(challengeId: string) {
