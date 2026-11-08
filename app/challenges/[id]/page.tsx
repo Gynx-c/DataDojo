@@ -46,7 +46,7 @@ export default function ChallengeDetailPage() {
           setCompleted(getLocalCompletedChallengeIds().includes(challenge.id));
         }
       })
-      .catch(() => setMessage("Could not check saved challenge history. Refresh or check your connection before continuing."))
+      .catch(() => setMessage("Could not check saved challenge history. Refresh the page or check your internet connection."))
       .finally(() => setCompletionChecked(true));
   }, [challenge]);
 
@@ -56,7 +56,7 @@ export default function ChallengeDetailPage() {
       try {
         window.localStorage.setItem(`datadojo-challenge-steps-${challenge?.id}`, JSON.stringify(next));
       } catch {
-        setMessage("Browser storage is unavailable; step progress may not survive a reload.");
+        setMessage("This browser can’t save your steps, so they may be lost if you reload the page.");
       }
       return next;
     });
@@ -70,29 +70,29 @@ export default function ChallengeDetailPage() {
       if (!signedIn || !isSupabaseConfigured()) {
         recordLocalChallengeCompletion(challenge.id);
         setCompleted(true);
-        setMessage("Challenge completed and saved in this browser.");
+        setMessage("Challenge complete. Your result is saved in this browser.");
         return;
       }
       const saved = await saveChallengeResult(challenge.id);
       if (saved) {
         setCompleted(true);
-        setMessage("Challenge completed and saved to your profile.");
+        setMessage("Challenge complete. Your result is saved to your profile.");
       } else {
-        setMessage("All steps are complete. Sign in to save this challenge to your profile.");
+        setMessage("All steps are done. Sign in to save this challenge to your profile.");
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save this challenge. Check your connection and database setup.");
+      setMessage(error instanceof Error ? error.message : "We couldn’t save this challenge. Check your internet connection and try again.");
     } finally {
       setSaving(false);
     }
   };
 
   if (!challenge) {
-    return <main className="mx-auto max-w-3xl px-4 py-16"><h1 className="text-2xl font-bold">Challenge not found</h1><BackButton label="← Back to challenges" className="mt-4 inline-block text-sm font-semibold text-emerald-800 dark:text-emerald-300" /></main>;
+    return <main className="mx-auto max-w-3xl px-4 py-16"><h1 className="text-2xl font-bold">We couldn’t find that challenge.</h1><BackButton label="← Back to challenges" className="mt-4 inline-block text-sm font-semibold text-emerald-800 dark:text-emerald-300" /></main>;
   }
 
   if (!completionChecked) {
-    return <main className="mx-auto max-w-3xl px-4 py-16 text-stone-600 dark:text-stone-300" role="status">Checking challenge history...</main>;
+    return <main className="mx-auto max-w-3xl px-4 py-16 text-stone-600 dark:text-stone-300" role="status">Loading your challenge history...</main>;
   }
 
   if (message.startsWith("Could not check saved challenge history")) {
@@ -103,9 +103,9 @@ export default function ChallengeDetailPage() {
     return (
       <main className="min-h-screen bg-[color:var(--background)] px-4 py-16 text-[color:var(--foreground)]">
         <section className="mx-auto max-w-2xl rounded-[28px] border border-stone-200 bg-white/80 p-8 text-center shadow-sm dark:border-stone-700 dark:bg-stone-900/80">
-          <p className="section-kicker">Already completed</p>
-          <h1 className="mt-3 text-3xl font-black">This challenge is complete.</h1>
-          <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">Completed challenges are removed from your practice queue so you can focus on new work.</p>
+          <p className="section-kicker">Already finished</p>
+          <h1 className="mt-3 text-3xl font-black">You’ve completed this challenge.</h1>
+          <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">Finished challenges leave your practice list so you can focus on new ones.</p>
           <Link href="/challenges" className="mt-6 inline-flex rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Choose another challenge</Link>
         </section>
       </main>
@@ -128,8 +128,8 @@ export default function ChallengeDetailPage() {
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_290px]">
           <section>
             <div className="flex items-end justify-between gap-4">
-              <div><p className="section-kicker">Your objective</p><h2 className="mt-2 text-xl font-bold">{challenge.goal}</h2></div>
-              <span className="shrink-0 text-sm font-semibold text-stone-500 dark:text-stone-400">{stepsLoaded ? `${completedCount}/${challenge.steps.length}` : "Restoring progress..."}</span>
+                <div><p className="section-kicker">Your goal</p><h2 className="mt-2 text-xl font-bold">{challenge.goal}</h2></div>
+                <span className="shrink-0 text-sm font-semibold text-stone-500 dark:text-stone-400">{stepsLoaded ? `${completedCount}/${challenge.steps.length}` : "Loading saved steps..."}</span>
             </div>
             <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800" role="progressbar" aria-label="Challenge steps completed" aria-valuemin={0} aria-valuemax={challenge.steps.length} aria-valuenow={completedCount}>
               <div className="h-full rounded-full bg-emerald-700 transition-all dark:bg-emerald-400" style={{ width: `${(completedCount / challenge.steps.length) * 100}%` }} />
@@ -149,7 +149,7 @@ export default function ChallengeDetailPage() {
             </ol>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => void markComplete()} disabled={!allStepsComplete || completed || saving} className="rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
-                {saving ? "Saving..." : completed ? "Completed" : "Complete challenge"}
+                {saving ? "Saving..." : completed ? "Completed" : "Finish challenge"}
               </button>
               {completed ? <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Saved to profile</span> : null}
             </div>
@@ -158,12 +158,12 @@ export default function ChallengeDetailPage() {
 
           <aside className="h-fit border-t border-stone-300 pt-5 dark:border-stone-700 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
             <p className="section-kicker">Practice tool</p>
-            <h2 className="mt-2 text-lg font-bold">Start with a working draft</h2>
-            <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">The draft opens in the {challenge.language.toUpperCase()} playground. Edit and run it as you work through the steps.</p>
+            <h2 className="mt-2 text-lg font-bold">Start with a sample</h2>
+            <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Open the sample in the {challenge.language.toUpperCase()} playground. Edit and run it as you work through the steps.</p>
             <Link href={playgroundHref} className="mt-4 inline-flex rounded-md bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900">Open in playground</Link>
             <div className="mt-6 border-t border-stone-200 pt-4 dark:border-stone-700">
-              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Completion</p>
-              <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Complete every step to unlock the profile achievement. Your checklist stays saved in this browser.</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">When you’re done</p>
+              <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Check off every step to earn the achievement. Your checklist is saved in this browser.</p>
             </div>
           </aside>
         </div>

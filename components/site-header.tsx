@@ -59,7 +59,7 @@ export function SiteHeader() {
       setMenuOpen(false);
       router.replace("/");
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not sign out.");
+      setAuthError(error instanceof Error ? error.message : "We couldn’t sign out. Please try again.");
     } finally {
       setLoggingOut(false);
     }
@@ -81,7 +81,7 @@ export function SiteHeader() {
               DataDojo
             </div>
             <div className="text-[10px] uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">
-              Learn. Practice. Ship.
+              Learn. Practice. Grow.
             </div>
           </div>
         </Link>
@@ -120,7 +120,7 @@ export function SiteHeader() {
               disabled={loggingOut}
               className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-500 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200"
             >
-              {loggingOut ? "Logging out..." : "Log out"}
+              {loggingOut ? "Signing out..." : "Sign out"}
             </button>
           ) : null}
         </div>
@@ -168,7 +168,7 @@ export function SiteHeader() {
                 disabled={loggingOut}
                 className="rounded-xl border border-stone-300 px-3 py-2 text-left text-sm font-semibold text-stone-700 transition hover:border-stone-500 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200"
               >
-                {loggingOut ? "Logging out..." : "Log out"}
+                {loggingOut ? "Signing out..." : "Sign out"}
               </button>
             ) : null}
             {authError ? <p className="px-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{authError}</p> : null}

@@ -42,13 +42,13 @@ export function isSupabaseConfigured() {
 
 export function getAuthCallbackUrl() {
   const origin = authRedirectOrigin || (typeof window !== "undefined" ? window.location.origin : "");
-  if (!origin) throw new Error("The app URL is not available for the email confirmation link.");
+  if (!origin) throw new Error("We couldn’t create the email confirmation link. Please try again later.");
   return new URL("/auth/callback", origin).toString();
 }
 
 export function requireSupabase() {
   if (!supabase) {
-    throw new Error("Account services are not configured yet. Add your Supabase URL and anon key to .env.local.");
+    throw new Error("Account sign-in isn’t set up yet. Please try again later.");
   }
 
   return supabase;
@@ -74,7 +74,7 @@ export async function postAccountProgress(payload: Record<string, unknown>) {
   try {
     responseBody = JSON.parse(responseText);
   } catch {
-    throw new Error("The progress service returned an invalid response.");
+    throw new Error("We couldn’t read your saved progress. Please try again.");
   }
 
   if (!response.ok) {
@@ -83,12 +83,12 @@ export async function postAccountProgress(payload: Record<string, unknown>) {
       && "error" in responseBody
       && typeof responseBody.error === "string"
       ? responseBody.error
-      : "Could not save account progress. Please try again.";
+      : "We couldn’t save your progress. Please try again.";
     throw new Error(message);
   }
 
   if (typeof responseBody !== "object" || responseBody === null || !("ok" in responseBody) || responseBody.ok !== true) {
-    throw new Error("The progress service returned an invalid response.");
+    throw new Error("We couldn’t read your saved progress. Please try again.");
   }
   return responseBody;
 }
@@ -127,7 +127,7 @@ export async function createAccount(profile: {
   });
 
   if (error) throw error;
-  if (!data.user) throw new Error("Supabase did not return a user for this sign-up.");
+  if (!data.user) throw new Error("We couldn’t create your account. Please try again.");
 
   return {
     profile: mapProfile(data.user),
@@ -139,7 +139,7 @@ export async function signInToAccount(email: string, password: string) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
-  if (!data.user) throw new Error("Sign-in completed without a user session.");
+  if (!data.user) throw new Error("We couldn’t open your account. Please try again.");
 
   return mapProfile(data.user);
 }
@@ -231,7 +231,7 @@ export async function saveLearningPathProgress(track: Track, milestoneId: string
     milestoneId,
     completed,
   });
-  if (!response) throw new Error("Sign in is required to sync learning-path progress.");
+  if (!response) throw new Error("Sign in to see your progress on other devices.");
 }
 
 export async function saveChallengeResult(challengeId: string) {

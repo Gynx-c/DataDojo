@@ -32,34 +32,34 @@ export type QuizQuestion = z.infer<typeof questionSchema>;
 export const trackDetails = {
   sql: {
     label: "SQL",
-    description: "Write efficient queries and reason through result sets.",
+    description: "Ask databases clear questions and make sense of the results.",
   },
   excel: {
     label: "Excel",
-    description: "Use formulas, lookup logic, and spreadsheet analysis.",
+    description: "Use formulas and simple analysis to find answers in spreadsheets.",
   },
   powerbi: {
     label: "Power BI / DAX",
-    description: "Model data and craft measures with business context.",
+    description: "Connect data and build reports that answer real business questions.",
   },
   python: {
     label: "Python",
-    description: "Work with pandas, cleaning, and analysis workflows.",
+    description: "Use Python to clean, explore, and understand data.",
   },
   statistics: {
     label: "Statistics",
-    description: "Interpret variability, uncertainty, and distributions.",
+    description: "Understand patterns in data and how certain your conclusions are.",
   },
   "data-cleaning": {
     label: "Data Cleaning",
-    description: "Detect anomalies and prepare trustworthy data.",
+    description: "Find data problems and get information ready to use.",
   },
 } as const;
 
 export const levelDetails = {
   beginner: { label: "Beginner", accent: "bg-emerald-500" },
   intermediate: { label: "Intermediate", accent: "bg-amber-500" },
-  pro: { label: "Pro", accent: "bg-rose-500" },
+  pro: { label: "Advanced", accent: "bg-rose-500" },
 } as const;
 
 const makeQuestion = (

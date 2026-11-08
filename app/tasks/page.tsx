@@ -62,11 +62,11 @@ export default function TasksPage() {
   }, [completedIds]);
 
   const achievement = useMemo(() => {
-    if (score >= 100) return "Data captain";
-    if (score >= 75) return "Insight driver";
-    if (score >= 50) return "Pattern spotter";
-    if (score >= 25) return "Analyst in training";
-    return "Starter analyst";
+    if (score >= 100) return "Challenge Champion";
+    if (score >= 75) return "Insight Finder";
+    if (score >= 50) return "Pattern Finder";
+    if (score >= 25) return "Learning Analyst";
+    return "Getting Started";
   }, [score]);
 
   const toggleChallenge = (challengeId: string) => {
@@ -85,10 +85,10 @@ export default function TasksPage() {
         className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
       />
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Task center</p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 dark:text-white">Interactive tasks</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700 dark:text-emerald-300">Practice</p>
+        <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 dark:text-white">Practice tasks</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-          These tasks combine CSV inspection, formula translation, and business analysis work so your team can practice realistic analyst workflows end-to-end.
+          Practice useful data skills with tasks based on realistic examples. Work through each one from start to finish.
         </p>
       </div>
 
@@ -96,17 +96,17 @@ export default function TasksPage() {
         <div className="surface-panel p-4">
           <p className="section-kicker">Timer</p>
           <p className="mt-3 text-2xl font-black tracking-tight text-slate-900 dark:text-white">{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Time spent on this task block.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Time spent practicing.</p>
         </div>
         <div className="surface-panel p-4">
           <p className="section-kicker">Score</p>
           <p className="mt-3 text-2xl font-black tracking-tight text-slate-900 dark:text-white">{score}%</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{completedIds.length} of {challenges.length} tasks checked.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{completedIds.length} of {challenges.length} tasks marked done.</p>
         </div>
         <div className="surface-panel p-4">
           <p className="section-kicker">Badge</p>
           <p className="mt-3 text-xl font-black tracking-tight text-slate-900 dark:text-white">{achievement}</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Current analyst rank based on completed tasks.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Your badge is based on the tasks you’ve completed.</p>
         </div>
       </div>
 
@@ -114,10 +114,10 @@ export default function TasksPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="section-kicker">Progress</p>
-            <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Challenge momentum</h2>
+            <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Challenge progress</h2>
           </div>
           <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-            {streak} day streak
+            {streak} tasks checked
           </div>
         </div>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
@@ -129,17 +129,17 @@ export default function TasksPage() {
         <div className="surface-panel p-4">
           <p className="section-kicker">Task 01</p>
           <p className="mt-3 text-xl font-black tracking-tight text-slate-900 dark:text-white">Data review</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Check the dataset, flag the anomalies, and keep only the rows that are trustworthy.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Check the data, find unusual values, and keep the rows you can trust.</p>
         </div>
         <div className="surface-panel p-4">
           <p className="section-kicker">Task 02</p>
           <p className="mt-3 text-xl font-black tracking-tight text-slate-900 dark:text-white">Excel conversion</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Translate your spreadsheet formula into SQL, DAX, or pandas and validate the logic behind it.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Convert a spreadsheet formula to SQL, DAX, or pandas and check that it works as expected.</p>
         </div>
         <div className="surface-panel p-4">
           <p className="section-kicker">Task 03</p>
           <p className="mt-3 text-xl font-black tracking-tight text-slate-900 dark:text-white">Decision summary</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Write a concise recommendation from the numbers and explain the business impact clearly.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Use the numbers to make a short recommendation and explain why it matters.</p>
         </div>
       </div>
 

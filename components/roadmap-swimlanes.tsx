@@ -64,7 +64,7 @@ function StatusMark({ status }: { status: RoadmapItemStatus }) {
     return <span aria-label="Completed" title="Completed" className="text-emerald-700 dark:text-emerald-300">✓</span>;
   }
   if (status === "locked") {
-    return <span aria-label="Locked" title="Complete prerequisites to unlock" className="text-stone-400">🔒</span>;
+    return <span aria-label="Locked" title="Finish earlier steps to unlock" className="text-stone-400">🔒</span>;
   }
   return <span aria-label="In progress" title="In progress" className="text-amber-700 dark:text-amber-300">●</span>;
 }
@@ -105,7 +105,7 @@ export function RoadmapSwimlanes() {
           });
         }
       } catch {
-        if (active) setLoadError("Could not load your quiz and challenge progress. Refresh the page or check your connection.");
+        if (active) setLoadError("We couldn’t load your quiz and challenge progress. Refresh the page or check your internet connection.");
       } finally {
         if (active) setLoaded(true);
       }
@@ -124,21 +124,21 @@ export function RoadmapSwimlanes() {
     <section id="roadmap-learning-paths" className="container-shell pb-20" aria-labelledby="roadmap-heading">
       <div className="section-header">
         <div>
-          <p className="section-kicker">Roadmap &amp; learning paths</p>
+          <p className="section-kicker">Practice progress</p>
           <h2 id="roadmap-heading" className="mt-2 text-3xl font-black tracking-[-0.06em] text-stone-900 dark:text-stone-50">
             {path.title}
           </h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">{path.description}</p>
         </div>
         <Link href="/roadmaps" className="premium-link">
-          Open learning paths <span aria-hidden="true">→</span>
+          View all progress <span aria-hidden="true">→</span>
         </Link>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-stone-600 dark:text-stone-300" aria-label="Roadmap legend">
         <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />Beginner</span>
         <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" />Intermediate</span>
-        <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" />Pro</span>
+        <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" />Advanced</span>
         <span className="ml-auto inline-flex items-center gap-2"><span className="text-emerald-700 dark:text-emerald-300">✓</span>Done <span className="text-amber-700 dark:text-amber-300">●</span>In progress <span className="text-stone-400">🔒</span>Locked</span>
       </div>
 
@@ -148,7 +148,7 @@ export function RoadmapSwimlanes() {
       <div
         className="overflow-x-auto rounded-3xl border border-stone-200 bg-white/50 pb-2 dark:border-stone-700 dark:bg-stone-900/40"
         tabIndex={0}
-        aria-label="Scrollable tool learning roadmap"
+        aria-label="Tool progress roadmap. Scroll horizontally to see every stage."
       >
         <div className="min-w-[1180px]">
           <div className="grid grid-cols-[150px_minmax(410px,2fr)_minmax(410px,2fr)_minmax(210px,1fr)] border-b border-stone-200 dark:border-stone-700">

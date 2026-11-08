@@ -123,7 +123,7 @@ export default function QuizLevelPage() {
         }
       } catch (error) {
         if (!active) return;
-        setLoadError(error instanceof Error ? error.message : "Could not load quiz progress.");
+        setLoadError(error instanceof Error ? error.message : "We couldn’t load your quiz progress. Please refresh the page.");
         setDeliveredQuestions([]);
       } finally {
         if (active) {
@@ -186,7 +186,7 @@ export default function QuizLevelPage() {
           await recordQuestionAnswer(track, level, question.id, historyEntry.score, questions.length);
         } catch (error) {
           recordLocalQuizAnswer(historyEntry);
-          setSaveMessage(error instanceof Error ? `Progress saved locally. ${error.message}` : "Progress saved locally because the account service is unavailable.");
+          setSaveMessage(error instanceof Error ? `Your progress was saved in this browser. ${error.message}` : "Your progress was saved in this browser because we couldn’t reach your account.");
         }
       } else {
         recordLocalQuizAnswer(historyEntry);
@@ -203,14 +203,14 @@ export default function QuizLevelPage() {
       setSavingResult(true);
       try {
         const saved = await saveQuizResult({ track, level, score: finalScore, total_questions: deliveredQuestions.length });
-        setSaveMessage(saved ? "Your result was saved to your account." : "Your question progress was saved.");
+        setSaveMessage(saved ? "Your result was saved to your account." : "Your quiz progress was saved.");
       } catch {
-        setSaveMessage("Your question progress was saved, but the session summary could not be saved.");
+        setSaveMessage("Your quiz progress was saved, but we couldn’t save the session summary.");
       } finally {
         setSavingResult(false);
       }
     } else if (nextIndex === deliveredQuestions.length) {
-      setSaveMessage(reviewMode ? "Review complete. This did not change your progress." : signedIn ? "Your question progress is saved." : "Progress is saved in this browser.");
+      setSaveMessage(reviewMode ? "Review complete. Your progress wasn’t changed." : signedIn ? "Your quiz progress is saved." : "Your progress is saved in this browser.");
     }
   };
 
@@ -228,7 +228,7 @@ export default function QuizLevelPage() {
           </p>
           <h1 className="mt-2 text-4xl font-black tracking-[-0.06em]">Practice session</h1>
           <div className="mt-5 flex items-center justify-between text-sm text-stone-600 dark:text-stone-300">
-            <span>{loadingQuestions ? "Loading questions..." : isComplete ? "Session complete" : `${sessionResumed ? "Resumed · " : ""}Question ${questionIndex + 1} of ${deliveredQuestions.length}`}</span>
+            <span>{loadingQuestions ? "Loading questions..." : isComplete ? "Quiz complete" : `${sessionResumed ? "Resumed · " : ""}Question ${questionIndex + 1} of ${deliveredQuestions.length}`}</span>
             <span>Score {score}</span>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800" aria-label="Quiz progress">
@@ -240,13 +240,13 @@ export default function QuizLevelPage() {
         </header>
 
         {loadingQuestions ? (
-          <section className="rounded-[28px] border border-stone-200 bg-white p-7 dark:border-stone-700 dark:bg-stone-900" role="status">Preparing your next unseen questions...</section>
+          <section className="rounded-[28px] border border-stone-200 bg-white p-7 dark:border-stone-700 dark:bg-stone-900" role="status">Getting your next questions ready...</section>
         ) : loadError ? (
           <section className="rounded-[28px] border border-rose-200 bg-rose-50 p-7 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{loadError}</section>
         ) : !deliveredQuestions.length ? (
           <section className="rounded-[28px] border border-stone-200 bg-white p-7 dark:border-stone-700 dark:bg-stone-900">
-            <h2 className="text-2xl font-bold">{reviewMode ? "No missed questions to review" : "You’ve completed all available questions in this tier"}</h2>
-            <p className="mt-3 text-stone-600 dark:text-stone-300">Choose any other level or tool to keep practicing.</p>
+            <h2 className="text-2xl font-bold">{reviewMode ? "No missed questions to review" : "You’ve answered all the questions at this level"}</h2>
+            <p className="mt-3 text-stone-600 dark:text-stone-300">Choose another level or topic to keep practicing.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {!reviewMode && hasMissedQuestions ? <a href={`/quizzes/${track}/${level}?review=1`} className="rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:text-amber-200">Review missed questions</a> : null}
               <Link href={`/quizzes/${track}`} className="rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white dark:bg-stone-100 dark:text-stone-900">View track levels</Link>
@@ -258,7 +258,7 @@ export default function QuizLevelPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone-500 dark:text-stone-400">{reviewMode ? "Review" : "Results"}</p>
             <h2 className="mt-3 text-3xl font-black tracking-[-0.05em]">You scored {score} / {deliveredQuestions.length}</h2>
             <p className="mt-3 text-stone-600 dark:text-stone-300">
-              {reviewMode ? "Review mode does not count toward tier progress." : "Unseen questions are recorded once, so completed questions will not repeat."}
+              {reviewMode ? "Review questions don’t count toward your level progress." : "Each question counts once, so answered questions won’t appear again."}
             </p>
             <p className="mt-3 text-sm text-stone-500 dark:text-stone-400" role="status">
               {savingResult ? "Saving your result..." : saveMessage}
@@ -323,7 +323,7 @@ export default function QuizLevelPage() {
                   value={Array.isArray(answer) ? answer.join(", ") : answer}
                   disabled={submitted}
                   onChange={(event) => setAnswer(event.target.value)}
-                  placeholder="Type your answer"
+                  placeholder="Enter your answer"
                   className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none focus:border-stone-600 dark:border-stone-700 dark:bg-stone-950 dark:text-white"
                   autoComplete="off"
                 />
@@ -331,7 +331,7 @@ export default function QuizLevelPage() {
 
               {submitted ? (
                 <div className={`mt-5 rounded-2xl border p-4 text-sm ${isCorrect ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"}`}>
-                  <p className="font-semibold">{isCorrect ? "Correct" : `Not quite. Answer: ${expected.join(", ")}`}</p>
+                  <p className="font-semibold">{isCorrect ? "Correct" : `Not quite — the answer is: ${expected.join(", ")}`}</p>
                   <p className="mt-1">{question.explanation}</p>
                 </div>
               ) : null}
@@ -347,7 +347,7 @@ export default function QuizLevelPage() {
                       Check answer
                     </button>
                     <button type="button" onClick={skipQuestion} className="rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 transition hover:border-rose-400 hover:text-rose-800 dark:border-stone-700 dark:text-stone-200 dark:hover:border-rose-800 dark:hover:text-rose-200">
-                      Skip and mark incorrect
+                      Skip question (counts as incorrect)
                     </button>
                   </div>
                 )}

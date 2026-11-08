@@ -18,18 +18,18 @@ export default function LoginPage() {
     try {
       await signInToAccount(email, password);
       setStatus("success");
-      setMessage("Signed in successfully.");
+      setMessage("You’re signed in.");
       window.location.href = "/";
     } catch (error) {
       setStatus("error");
-      const errorMessage = error instanceof Error ? error.message : "Could not sign you in.";
+      const errorMessage = error instanceof Error ? error.message : "We couldn’t sign you in.";
       const normalizedError = errorMessage.toLowerCase();
       if (normalizedError.includes("email not confirmed")) {
-        setMessage("Supabase still marks this account as unconfirmed. Resend the confirmation email below, or verify this user in Supabase Authentication → Users.");
+        setMessage("Your email is still unconfirmed. Resend the confirmation email below, or ask your site administrator to confirm it.");
       } else if (normalizedError.includes("invalid login credentials")) {
-        setMessage("The email or password does not match this Supabase account. Check the email and reset the password in Supabase if needed.");
+        setMessage("That email and password don’t match. Check them and try again.");
       } else if (normalizedError.includes("failed to fetch") || normalizedError.includes("network") || normalizedError.includes("quic")) {
-        setMessage("The browser could not complete its connection to Supabase. Your account was not checked. Retry once; if it repeats, switch networks or temporarily disable VPN/ad-blocking, then try again.");
+        setMessage("We couldn’t reach the sign-in service, so your account wasn’t checked. Try again. If it still doesn’t work, check your internet connection.");
       } else {
         setMessage(errorMessage);
       }
@@ -52,10 +52,10 @@ export default function LoginPage() {
     try {
       await resendSignupConfirmation(email);
       setStatus("success");
-      setMessage("If the account can receive a confirmation email, Supabase has sent one. Check your inbox and spam folder.");
+      setMessage("If this account can receive email, a confirmation message is on its way. Check your inbox and spam folder.");
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Could not resend the confirmation email.");
+      setMessage(error instanceof Error ? error.message : "We couldn’t resend the confirmation email.");
     } finally {
       setResending(false);
     }
@@ -130,14 +130,14 @@ export default function LoginPage() {
                 {resending ? "Sending..." : "Resend confirmation email"}
               </button>
               <p className="text-xs leading-5 text-stone-500 dark:text-stone-400">
-                In Supabase, open Authentication → Users, find this email, and check whether it is confirmed. Confirm it there if needed.
+                If you manage this site, ask its administrator to check that your email is confirmed.
               </p>
             </div>
           ) : null}
 
           {!isSupabaseConfigured() ? (
             <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              Add Supabase credentials to .env.local to enable real account sign-in.
+              Account sign-in isn’t set up yet. You can still continue as a guest.
             </p>
           ) : null}
 
@@ -161,7 +161,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-6 text-center text-sm text-stone-600 dark:text-stone-300">
-          Need an account? <Link href="/signup" className="font-semibold text-stone-900 dark:text-white">Create one</Link>
+          New here? <Link href="/signup" className="font-semibold text-stone-900 dark:text-white">Create an account</Link>
         </div>
       </div>
     </main>

@@ -7,14 +7,14 @@ import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [message, setMessage] = useState("Confirming your email...");
+  const [message, setMessage] = useState("Checking your email confirmation...");
 
   useEffect(() => {
     let active = true;
 
     const finishConfirmation = async () => {
       if (!isSupabaseConfigured() || !supabase) {
-        setMessage("Account services are not configured.");
+        setMessage("Account sign-in isn’t available yet. Please try again later.");
         return;
       }
 
