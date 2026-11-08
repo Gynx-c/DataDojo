@@ -45,8 +45,8 @@ export default function SignUpPage() {
       setPendingEmail(result.needsEmailConfirmation ? email : "");
       setMessage(
         result.needsEmailConfirmation
-          ? `Account created for ${email}. Supabase says confirmation is required. Check your inbox and spam folder; you can resend the email below.`
-          : "Account created successfully. You can now sign in.",
+          ? `Your account was created. Check ${email} for a confirmation email. If you don’t see it, check your spam folder or resend it below.`
+          : "Your account was created. You can now sign in.",
       );
       setPassword("");
       if (!result.needsEmailConfirmation) {
@@ -57,7 +57,7 @@ export default function SignUpPage() {
       }
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Something went wrong while creating your account.");
+      setMessage(error instanceof Error ? error.message : "We couldn’t create your account. Please try again.");
     }
   };
 
@@ -68,10 +68,10 @@ export default function SignUpPage() {
     try {
       await resendSignupConfirmation(pendingEmail);
       setStatus("success");
-      setMessage(`A new confirmation email was requested for ${pendingEmail}. Check inbox, spam, and any mail filtering/quarantine folders.`);
+      setMessage(`We sent a new confirmation email to ${pendingEmail}. Check your inbox and spam folder.`);
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Could not resend the confirmation email.");
+      setMessage(error instanceof Error ? error.message : "We couldn’t resend the confirmation email.");
     } finally {
       setResending(false);
     }
@@ -88,10 +88,10 @@ export default function SignUpPage() {
                 DataDojo
               </Link>
               <h1 className="mt-10 max-w-md text-4xl font-black tracking-[-0.06em] text-stone-900 dark:text-stone-50">
-                Build your analyst profile and start practicing.
+                Create your profile and start learning.
               </h1>
               <p className="mt-4 max-w-md text-base leading-7 text-stone-600 dark:text-stone-300">
-                Track your progress, upload a photo, and keep your learning identity connected to your own dashboard.
+                Save your progress, add a photo, and find your results in one place.
               </p>
             </div>
 
@@ -159,7 +159,7 @@ export default function SignUpPage() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">Bio</span>
+                <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">About you</span>
                 <textarea
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
@@ -210,7 +210,7 @@ export default function SignUpPage() {
 
               {!isSupabaseConfigured() ? (
                 <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                  Account creation is not connected yet, so this form has not created an account. Add your Supabase URL and anon key to .env.local, then restart the app.
+                  Account creation isn’t set up yet. You can still explore the site as a guest.
                 </p>
               ) : null}
 
@@ -219,7 +219,7 @@ export default function SignUpPage() {
                 disabled={!isSupabaseConfigured()}
                 className="w-full rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-stone-50 transition hover:bg-stone-700"
               >
-                Create profile
+                Create account
               </button>
             </form>
           </div>

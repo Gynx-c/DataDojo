@@ -73,9 +73,9 @@ export async function getQuizHistory(track?: Track) {
 }
 
 export async function resetQuizProgress(track?: Track) {
-  if (!supabase) throw new Error("Account progress is not configured.");
+  if (!supabase) throw new Error("Account progress isn’t set up yet. Please try again later.");
   const response = await postAccountProgress({ action: "reset-quiz-progress", track: track ?? null });
-  if (!response) throw new Error("Sign in is required to reset account progress.");
+  if (!response) throw new Error("Sign in to reset your account progress.");
 }
 
 export async function getPreservedBadgeIds() {

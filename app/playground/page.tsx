@@ -62,14 +62,14 @@ function loadScript(src: string, loaded: () => boolean) {
     const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
     if (existingScript) {
       existingScript.addEventListener("load", () => resolve(), { once: true });
-      existingScript.addEventListener("error", () => reject(new Error("Could not load the runtime. Check your internet connection and retry.")), { once: true });
+      existingScript.addEventListener("error", () => reject(new Error("We couldn’t load the code tools. Check your internet connection and try again.")), { once: true });
       return;
     }
     const script = document.createElement("script");
     script.src = src;
     script.async = true;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Could not load the runtime. Check your internet connection and retry."));
+    script.onerror = () => reject(new Error("We couldn’t load the code tools. Check your internet connection and try again."));
     document.head.appendChild(script);
   });
   scriptLoads.set(src, load);
@@ -245,7 +245,7 @@ export default function PlaygroundPage() {
 
   const runSql = async () => {
     await loadScript(`${sqlCdn}sql-wasm.js`, () => Boolean(window.initSqlJs));
-    if (!window.initSqlJs) throw new Error("The SQLite runtime did not initialize.");
+    if (!window.initSqlJs) throw new Error("We couldn’t start the SQL tools. Refresh the page and try again.");
     if (!database.current) {
       const SQL = await window.initSqlJs({ locateFile: (file) => `${sqlCdn}${file}` });
       database.current = new SQL.Database();
@@ -254,7 +254,7 @@ export default function PlaygroundPage() {
       database.current.run(`INSERT INTO sales VALUES ${values};`);
     }
     setSqlResults(database.current.exec(sqlCode));
-    setOutput("Query executed successfully. No rows returned.");
+    setOutput("Query ran. It didn’t return any rows.");
   };
 
   const runPython = () => new Promise<void>((resolve, reject) => {
@@ -276,17 +276,17 @@ export default function PlaygroundPage() {
         setOutput(`${event.data.output ?? ""}${event.data.error}`);
         reject(new Error("Python execution failed."));
       } else {
-        setOutput([event.data.output?.trimEnd(), event.data.value].filter(Boolean).join("\n") || "Code finished without output.");
+        setOutput([event.data.output?.trimEnd(), event.data.value].filter(Boolean).join("\n") || "Code ran, but didn’t print anything.");
         resolve();
       }
     });
-    const onError = () => finish(() => reject(new Error("Could not start Python. Check your connection and retry.")));
+    const onError = () => finish(() => reject(new Error("We couldn’t start Python. Check your internet connection and try again.")));
     currentWorker.addEventListener("message", onMessage);
     currentWorker.addEventListener("error", onError);
     timeout.current = setTimeout(() => finish(() => {
       currentWorker.terminate();
       worker.current = null;
-      reject(new Error("Execution stopped after 15 seconds."));
+      reject(new Error("Your code stopped after 15 seconds."));
     }), 15000);
     currentWorker.postMessage({ code: pythonCode });
   });
@@ -296,7 +296,7 @@ export default function PlaygroundPage() {
     setStatus("running");
     setDuration(null);
     setSqlResults([]);
-    setOutput(language === "sql" ? "Preparing SQLite..." : "Starting Python runtime. The first run may take a few seconds.");
+    setOutput(language === "sql" ? "Preparing your sample data..." : "Loading Python. The first run may take a few seconds.");
     try {
       if (language === "sql") await runSql();
       else await runPython();
@@ -304,7 +304,7 @@ export default function PlaygroundPage() {
       setDuration(Math.round(performance.now() - startedAt));
     } catch (error) {
       if (language === "sql" || (error instanceof Error && error.message !== "Python execution failed.")) {
-        setOutput(error instanceof Error ? error.message : "Execution failed.");
+        setOutput(error instanceof Error ? error.message : "We couldn’t run your code.");
       }
       setStatus("error");
     }
@@ -317,7 +317,7 @@ export default function PlaygroundPage() {
     setStatus("idle");
     setDuration(null);
     setSqlResults([]);
-    setOutput("Draft updated. Run to refresh results.");
+    setOutput("Code updated. Run it to see the new results.");
   };
   const totalRows = sqlResults.reduce((count, result) => count + result.values.length, 0);
 
@@ -327,7 +327,7 @@ export default function PlaygroundPage() {
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-stone-300 pb-5 dark:border-stone-700">
           <div>
             {!embedded ? <BackButton label="← Back" className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition hover:text-stone-950 dark:text-stone-300 dark:hover:text-white" ariaLabel="Go back to the previous page" /> : null}
-            <p className="section-kicker">DataDojo / Workspace</p>
+            <p className="section-kicker">DataDojo / Practice</p>
             <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Code playground</h1>
           </div>
           <div className="flex gap-2" role="tablist" aria-label="Programming language">
@@ -345,10 +345,10 @@ export default function PlaygroundPage() {
               <div className="flex items-center gap-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 <span className="text-sm font-semibold">{language === "sql" ? "query.sql" : "main.py"}</span>
-                <span className="hidden text-xs text-stone-500 dark:text-stone-400 sm:inline">In-browser runtime</span>
+                <span className="hidden text-xs text-stone-500 dark:text-stone-400 sm:inline">Runs in your browser</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className={`text-xs ${status === "error" ? "text-rose-600 dark:text-rose-300" : status === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-stone-500 dark:text-stone-400"}`} role="status">{status === "running" ? "Running..." : status === "success" ? `${language === "sql" ? `${totalRows} rows` : "Finished"}${duration === null ? "" : ` · ${duration} ms`}` : status === "error" ? "Error" : draftsLoaded ? "Draft saved locally" : "Loading draft..."}</span>
+                <span className={`text-xs ${status === "error" ? "text-rose-600 dark:text-rose-300" : status === "success" ? "text-emerald-700 dark:text-emerald-300" : "text-stone-500 dark:text-stone-400"}`} role="status">{status === "running" ? "Running..." : status === "success" ? `${language === "sql" ? `${totalRows} rows` : "Finished"}${duration === null ? "" : ` · ${duration} ms`}` : status === "error" ? "Error" : draftsLoaded ? "Draft saved in this browser" : "Loading draft..."}</span>
                 <button type="button" onClick={() => void runCode()} disabled={status === "running"} className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60"><span aria-hidden="true">▶</span> Run</button>
               </div>
             </div>
@@ -380,12 +380,12 @@ export default function PlaygroundPage() {
               <section className="rounded-lg border border-stone-300 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
                 <p className="section-kicker">Available data</p>
                 <h2 className="mt-2 text-lg font-bold">sales</h2>
-                <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">Six sample orders in an in-memory SQLite database.</p>
+                <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">Six sample orders in a temporary SQLite database.</p>
                 <dl className="mt-4 divide-y divide-stone-200 text-sm dark:divide-stone-700">
                   {[["id", "integer"], ["region", "text"], ["product", "text"], ["amount", "real"], ["quarter", "text"]].map(([name, type]) => <div key={name} className="flex justify-between gap-3 py-2"><dt className="font-mono">{name}</dt><dd className="text-stone-500 dark:text-stone-400">{type}</dd></div>)}
                 </dl>
                 <div className="mt-5 border-t border-stone-200 pt-4 dark:border-stone-700">
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Query starters</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Try an example</p>
                   <div className="flex flex-wrap gap-2">
                     {sqlExamples.map((example) => <button key={example.label} type="button" onClick={() => { setSqlCode(example.code); setSqlResults([]); setOutput("Run your code to see results here."); setStatus("idle"); }} className="rounded-md border border-stone-300 px-2.5 py-1.5 text-left text-xs font-medium text-stone-700 hover:border-emerald-600 hover:text-emerald-800 dark:border-stone-700 dark:text-stone-200 dark:hover:text-emerald-300">{example.label}</button>)}
                   </div>
@@ -393,17 +393,17 @@ export default function PlaygroundPage() {
               </section>
             ) : (
               <section className="rounded-lg border border-stone-300 bg-white p-5 dark:border-stone-700 dark:bg-stone-900">
-                <p className="section-kicker">Python runtime</p>
-                <h2 className="mt-2 text-lg font-bold">CPython in your browser</h2>
-                <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Browser-only execution in a temporary worker. Your code is not sent to DataDojo.</p>
-                <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">Python runtime loads on first run. Execution limit: 15 seconds.</p>
+                <p className="section-kicker">Python</p>
+                <h2 className="mt-2 text-lg font-bold">Run Python in your browser</h2>
+                <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Your code runs on your device and isn’t sent to DataDojo.</p>
+                <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">Python loads the first time you run code. Each run can take up to 15 seconds.</p>
               </section>
             )}
             {language === "sql" ? (
               <section className="overflow-hidden rounded-lg border border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900">
                 <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-stone-700">
                   <div><p className="section-kicker">Dataset</p><h2 className="mt-1 font-bold">Sales preview</h2></div>
-                  <button type="button" onClick={() => { setSqlCode("SELECT * FROM sales LIMIT 10;"); setSqlResults([]); setStatus("idle"); setOutput("Draft updated. Run to refresh results."); }} className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 dark:text-emerald-300">Select all</button>
+                  <button type="button" onClick={() => { setSqlCode("SELECT * FROM sales LIMIT 10;"); setSqlResults([]); setStatus("idle"); setOutput("Code updated. Run it to see the new results."); }} className="text-xs font-semibold text-emerald-800 hover:text-emerald-600 dark:text-emerald-300">Show all rows</button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left font-mono text-[11px]">

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "DataDojo",
-  description: "A data analyst learning platform for SQL, Excel, Python, dashboards, and practical practice.",
+  description: "Learn SQL, Excel, Python, and other data skills with quizzes, guides, and hands-on practice.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

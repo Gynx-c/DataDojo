@@ -53,7 +53,7 @@ export default function RoadmapsPage() {
         setIsSignedIn(signedIn);
         setProgressByTrack(validProgress(rows));
       } catch {
-        if (active) setLoadError("Could not load learning-path progress. Check your connection and confirm the latest Supabase migration has been applied, then refresh.");
+        if (active) setLoadError("We couldn’t load your progress. Check your internet connection and refresh the page.");
       } finally {
         if (active) setLoaded(true);
       }
@@ -83,7 +83,7 @@ export default function RoadmapsPage() {
           : current[selectedTrack].filter((id) => id !== milestoneId),
       }));
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : "Could not save this milestone. Please try again.");
+      setSaveError(error instanceof Error ? error.message : "We couldn’t save this step. Please try again.");
     } finally {
       setSavingId(null);
     }
@@ -97,19 +97,19 @@ export default function RoadmapsPage() {
       />
 
       <header className="mb-8 border-b border-stone-300 pb-6 dark:border-stone-700">
-        <p className="section-kicker">Guided learning</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight">Learning roadmaps</h1>
+        <p className="section-kicker">Your progress</p>
+        <h1 className="mt-2 text-4xl font-black tracking-tight">My Progress</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">
-          Choose a skill and follow a practical sequence of milestones, with direct links to quizzes and hands-on practice.
+          Choose a topic and work through its steps. Each step links to a quiz or hands-on practice.
         </p>
       </header>
 
-      {!loaded ? <p className="mb-5 text-sm text-stone-500 dark:text-stone-400">Loading your saved progress…</p> : null}
+      {!loaded ? <p className="mb-5 text-sm text-stone-500 dark:text-stone-400">Loading your progress…</p> : null}
       {loadError ? <p className="mb-5 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{loadError}</p> : null}
 
       {loaded && !isSignedIn ? (
         <p className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-sm leading-6 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
-          Your progress is saved in this browser. <Link href="/login" className="font-bold underline underline-offset-2">Sign in</Link> to sync milestones across devices.
+          Your progress is saved in this browser. <Link href="/login" className="font-bold underline underline-offset-2">Sign in</Link> to see it on other devices.
         </p>
       ) : null}
 
@@ -145,12 +145,12 @@ export default function RoadmapsPage() {
       <section aria-labelledby="selected-roadmap-title" className="rounded-3xl border border-stone-200 bg-white/70 p-5 shadow-sm dark:border-stone-700 dark:bg-stone-900/50 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-stone-200 pb-5 dark:border-stone-700">
           <div>
-            <p className="section-kicker">{path.milestones.length} milestones</p>
+            <p className="section-kicker">{path.milestones.length} steps</p>
             <h2 id="selected-roadmap-title" className="mt-2 text-3xl font-black tracking-tight">{path.label} roadmap</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">{path.description}</p>
           </div>
           <div className="min-w-36">
-            <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">{completedCount} of {path.milestones.length} complete</p>
+            <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">{completedCount} of {path.milestones.length} steps complete</p>
             <p className="mt-1 text-2xl font-black text-emerald-800 dark:text-emerald-300">{completionPercent}%</p>
           </div>
         </div>
@@ -197,7 +197,7 @@ export default function RoadmapsPage() {
         </ol>
         {saveError ? <p className="mt-4 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{saveError}</p> : null}
         <p className="mt-4 text-xs leading-5 text-stone-500 dark:text-stone-400">
-          Mark a milestone complete when you feel confident with it. You can revisit steps and change your progress at any time.
+          Check off a step when you feel confident with it. You can come back and change your progress at any time.
         </p>
       </section>
     </main>

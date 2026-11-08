@@ -25,12 +25,12 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
     id: "sql",
     toolName: "SQL",
     icon: "⌘",
-    description: "Learn to query, combine, and analyze data stored in relational databases.",
+    description: "Learn to ask databases questions, combine information, and find useful answers.",
     stages: [
       {
         phase: 1,
         title: "Getting Started with SQL",
-        summary: "Learn how relational data is structured, then write queries that retrieve and summarize it safely.",
+        summary: "Learn how databases organize information, then write queries to find and summarize what you need.",
         steps: [
           { id: "sql-database", title: "What is a database?", description: "Think of a database as organized information: tables hold records in rows, with details stored in columns." },
           { id: "sql-select-from", title: "SELECT and FROM", description: "Choose which columns to see and which table to get them from." },
@@ -46,7 +46,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 2,
         title: "Combining and Grouping Data",
-        summary: "Combine related tables, shape grouped results, and handle common analytical query patterns.",
+        summary: "Bring related tables together, group information, and answer more involved questions.",
         steps: [
           { id: "sql-group-having", title: "GROUP BY and HAVING", description: "Collect similar rows into groups, calculate a summary for each group, and filter those summaries." },
           { id: "sql-inner-join", title: "INNER JOIN", description: "Bring together records from two tables when their matching values line up." },
@@ -55,14 +55,14 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
           { id: "sql-case", title: "CASE statements", description: "Set up if-this-then-that rules to label or calculate results in your query." },
           { id: "sql-union", title: "UNION and UNION ALL", description: "Stack results from similar queries into one list, with or without removing repeated rows." },
           { id: "sql-date-text-functions", title: "Date and text functions", description: "Pull useful details from dates and tidy or reshape text while your query runs." },
-          { id: "sql-join-grain", title: "Join keys and result grain", description: "Check that table matches do not create extra rows or inflate your totals." },
+          { id: "sql-join-grain", title: "Join keys and row counts", description: "Check that combining tables does not add extra rows or make totals too large." },
           { id: "sql-transactions", title: "Transactions and safe changes", description: "Group database changes so you can save them when correct or undo them if something goes wrong." },
         ],
       },
       {
         phase: 3,
         title: "Advanced SQL",
-        summary: "Build reliable analytical queries with advanced SQL, sound performance habits, and production-minded practices.",
+        summary: "Write clear, reliable queries that work well with larger datasets and can be reused by others.",
         steps: [
           { id: "sql-window-functions", title: "Window functions", description: "Compare each row with its neighbors or rank it within a group without collapsing the rows into one summary." },
           { id: "sql-ctes", title: "Common Table Expressions", description: "Break a long query into named, readable steps using WITH." },
@@ -81,12 +81,12 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
     id: "excel",
     toolName: "Excel",
     icon: "▦",
-    description: "Build core spreadsheet skills from basic formulas to automated dashboards.",
+    description: "Learn spreadsheet basics, analyze information, and build useful reports.",
     stages: [
       {
         phase: 1,
         title: "Excel Fundamentals",
-        summary: "Navigate workbooks, build accurate formulas, organize data, and present clear first-pass results.",
+        summary: "Find your way around a workbook, write formulas, organize data, and make simple charts.",
         steps: [
           { id: "excel-navigation", title: "Navigating a spreadsheet", description: "Find your way around a workbook and see how cells, rows, and columns organize information." },
           { id: "excel-formulas", title: "Basic formulas", description: "Calculate totals, averages, and counts, and learn how cell references behave when you copy a formula." },
@@ -102,7 +102,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 2,
         title: "Analysis Tools",
-        summary: "Clean and reshape data, use flexible formulas, and summarize results with analysis tools.",
+        summary: "Clean up data, use formulas to find information, and create clear summaries.",
         steps: [
           { id: "excel-lookups", title: "VLOOKUP and XLOOKUP", description: "Find a value in one list and bring back related information from another column." },
           { id: "excel-pivottables", title: "PivotTables", description: "Quickly group and summarize a large list without writing a separate formula for every result." },
@@ -118,7 +118,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 3,
         title: "Advanced Excel",
-        summary: "Build maintainable analytical workbooks with reusable transformations, advanced formulas, and automation.",
+        summary: "Create workbooks that are easy to update, with advanced formulas and steps that can be automated.",
         steps: [
           { id: "excel-power-query", title: "Power Query", description: "Set up repeatable steps to bring in data, clean it, and reshape it without doing the same work by hand each time." },
           { id: "excel-advanced-formulas", title: "Advanced formulas", description: "Use powerful lookup and array formulas to solve more complex questions with fewer helper cells." },
@@ -137,12 +137,12 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
     id: "python",
     toolName: "Python",
     icon: "Py",
-    description: "Build a practical Python toolkit for cleaning, analyzing, and communicating data.",
+    description: "Use Python to clean data, find patterns, and share what you learn.",
     stages: [
       {
         phase: 1,
         title: "Python Foundations",
-        summary: "Learn the language basics and write small, clear programs for everyday data tasks.",
+        summary: "Learn Python basics and write small programs to help with everyday data tasks.",
         steps: [
           { id: "python-setup", title: "Interpreter and environment", description: "Run Python in a code editor or notebook and see how your instructions are carried out." },
           { id: "python-values-types", title: "Values and data types", description: "Work with numbers, text, true-or-false values, and missing values, and learn when to convert between them." },
@@ -158,7 +158,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 2,
         title: "Working with Data",
-        summary: "Use Python's data ecosystem to load, inspect, clean, and summarize real datasets.",
+        summary: "Use Python tools to open, check, clean, and summarize datasets.",
         steps: [
           { id: "python-files", title: "Files and paths", description: "Open and save files from your Python program, including common CSV and JSON data." },
           { id: "python-environments", title: "Packages and virtual environments", description: "Install project tools in their own environment so they do not conflict with other Python projects." },
@@ -174,7 +174,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 3,
         title: "Reliable Analytical Workflows",
-        summary: "Turn analysis into reproducible, tested, and shareable Python work.",
+        summary: "Create Python work that you can check, share, and run again.",
         steps: [
           { id: "python-statistics", title: "Statistical analysis", description: "Describe data and compare groups while keeping in mind how much the results can be trusted." },
           { id: "python-apis", title: "APIs and external data", description: "Ask an online service for data, understand its response, and handle large or unsuccessful requests." },
@@ -193,12 +193,12 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
     id: "power-bi",
     toolName: "Power BI",
     icon: "▥",
-    description: "Go from loading your first dataset to building advanced, optimized BI dashboards.",
+    description: "Load data, create reports, and build clear Power BI dashboards.",
     stages: [
       {
         phase: 1,
         title: "Getting Started with Power BI",
-        summary: "Connect to data, learn the workspace, and create clear reports with basic interactions.",
+        summary: "Load data, learn the main screens, and create a simple report people can explore.",
         steps: [
           { id: "powerbi-load-data", title: "Loading data into Power BI", description: "Bring information into Power BI from files such as Excel and CSV, or from a database." },
           { id: "powerbi-interface", title: "The Power BI interface", description: "Learn where to build reports, look at your data, and manage how tables connect." },
@@ -214,7 +214,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 2,
         title: "Modeling and DAX",
-        summary: "Build a reliable semantic model, prepare data efficiently, and write measures for interactive analysis.",
+        summary: "Connect tables, prepare data, and write calculations for interactive reports.",
         steps: [
           { id: "powerbi-modeling", title: "Data modeling basics", description: "Connect tables using matching IDs and organize them so Power BI can answer questions accurately." },
           { id: "powerbi-dax-intro", title: "Introduction to DAX", description: "Write calculations for report results, and learn when a measure or a calculated column is the better choice." },
@@ -230,7 +230,7 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
       {
         phase: 3,
         title: "Advanced Power BI",
-        summary: "Optimize DAX, data models, refresh, security, and deployment for robust BI solutions.",
+        summary: "Make reports faster, control who can see data, and manage updates and releases.",
         steps: [
           { id: "powerbi-time-intelligence", title: "Time intelligence DAX", description: "Compare results across time, such as this year versus last year or this month versus earlier months." },
           { id: "powerbi-advanced-modeling", title: "Advanced data modeling", description: "Organize data when records have more complicated relationships, including many-to-many connections." },
@@ -248,18 +248,18 @@ const roadmapContentWithoutGroups: ToolRoadmap[] = [
 ];
 
 const topicGroups: Record<string, [string, string, string]> = {
-  "sql:1": ["Relational data and querying", "Filtering, sorting, and summaries", "Values, keys, and result quality"],
-  "sql:2": ["Grouping and joins", "Composing result sets", "Analytical patterns and safe changes"],
-  "sql:3": ["Advanced query techniques", "Complex analysis and performance", "Reusable and reliable SQL"],
+  "sql:1": ["How data is organized", "Find and summarize records", "Values, IDs, and data checks"],
+  "sql:2": ["Groups and table joins", "Combine query results", "Useful query patterns and safe updates"],
+  "sql:3": ["Advanced query tools", "Complex questions and speed", "Clear, reusable SQL"],
   "excel:1": ["Workbook and formula basics", "Organizing and presenting data", "Formula fluency and troubleshooting"],
-  "excel:2": ["Lookups and conditional calculations", "Data preparation and validation", "Interactive summaries and scenarios"],
-  "excel:3": ["Advanced data preparation and calculations", "Automation, modeling, and dashboards", "Reusable and reliable workbooks"],
-  "python:1": ["Runtime and core data types", "Control flow and reusable logic", "Errors and code organization"],
+  "excel:2": ["Find values and calculate by condition", "Prepare data and prevent mistakes", "Interactive summaries and scenarios"],
+  "excel:3": ["Advanced data tools and formulas", "Automation, data models, and dashboards", "Reusable, reliable workbooks"],
+  "python:1": ["Running Python and storing information", "Make choices and reuse code", "Handle errors and organize code"],
   "python:2": ["Loading and representing data", "Selecting and preparing records", "Summarizing and communicating data"],
-  "python:3": ["Analysis and integration", "Software practices for analysts", "Efficient and reproducible delivery"],
-  "power-bi:1": ["Connecting to and exploring data", "Building reports and interactions", "Report design and publishing"],
-  "power-bi:2": ["Semantic model foundations", "DAX measures and context", "Transformation and report experience"],
-  "power-bi:3": ["Advanced analysis and modeling", "Performance and data preparation", "Security, deployment, and governance"],
+  "python:3": ["Analysis and outside data", "Good habits for writing code", "Fast, repeatable work"],
+  "power-bi:1": ["Connect to and explore data", "Build reports people can explore", "Design and share reports"],
+  "power-bi:2": ["Connect and organize tables", "DAX calculations and filters", "Prepare data and improve reports"],
+  "power-bi:3": ["Advanced analysis and table design", "Speed and data updates", "Privacy, releases, and shared rules"],
 };
 
 export const roadmapContent: ToolRoadmap[] = roadmapContentWithoutGroups.map((roadmap) => ({

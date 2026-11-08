@@ -3,9 +3,9 @@ import { type Level, type Track, getTrackLevelQuestions, levelDetails } from "@/
 
 const levels = Object.keys(levelDetails) as Level[];
 const descriptions: Record<Level, string> = {
-  beginner: "Build the fundamentals with clear, focused questions.",
-  intermediate: "Apply core concepts to more involved scenarios.",
-  pro: "Test advanced techniques and professional judgment.",
+  beginner: "Learn the basics with short, clear questions.",
+  intermediate: "Use what you know to solve more detailed problems.",
+  pro: "Try advanced questions based on real work situations.",
 };
 
 export function TrackLevelPicker({ track, label }: { track: Track; label: string }) {
@@ -28,7 +28,7 @@ export function TrackLevelPicker({ track, label }: { track: Track; label: string
             <h2 className="mt-7 text-2xl font-black tracking-[-0.04em]">{level.label}</h2>
             <p className="mt-3 flex-1 text-sm leading-6 text-stone-600 dark:text-stone-300">{descriptions[levelKey]}</p>
             <div className="mt-6 flex items-center justify-between border-t border-stone-200 pt-4 text-sm dark:border-stone-700">
-              <span className="font-semibold text-stone-800 dark:text-stone-100">Choose this level</span>
+              <span className="font-semibold text-stone-800 dark:text-stone-100">Start this quiz</span>
               <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
             </div>
           </Link>

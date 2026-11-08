@@ -23,7 +23,7 @@ export function getLocalLearningPathProgress(): LearningPathProgressEntry[] {
     );
   } catch (error) {
     if (error instanceof Error && error.message === "Saved learning-path progress is not a list.") throw error;
-    throw new Error("Could not read learning-path progress from this browser.");
+    throw new Error("We couldn’t read your saved progress in this browser.");
   }
 }
 
@@ -37,6 +37,6 @@ export function setLocalLearningPathMilestone(entry: LearningPathProgressEntry, 
     if (completed) next.push(entry);
     window.localStorage.setItem(LEARNING_PATH_PROGRESS_KEY, JSON.stringify(next));
   } catch {
-    throw new Error("Could not save learning-path progress in this browser.");
+    throw new Error("We couldn’t save your progress in this browser.");
   }
 }

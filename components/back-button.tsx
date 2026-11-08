@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 export function BackButton({
   label = "Back",
   className = "",
-  ariaLabel = "Go back to the previous page",
+  ariaLabel = "Go to the previous page",
 }: {
   label?: string;
   className?: string;

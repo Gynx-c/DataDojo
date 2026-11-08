@@ -25,11 +25,11 @@ export default async function ToolRoadmapPage({ params }: ToolRoadmapPageProps) 
           href="/learning-roadmap"
           className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition hover:text-stone-950 dark:text-stone-300 dark:hover:text-white"
         >
-          <span aria-hidden="true">←</span> All learning roadmaps
+          <span aria-hidden="true">←</span> All learning guides
         </Link>
 
         <header className="mb-10 mt-8 max-w-3xl">
-          <p className="section-kicker">Reference guide</p>
+          <p className="section-kicker">Learning guide</p>
           <div className="mt-3 flex items-center gap-4">
             <span aria-hidden="true" className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-xl font-black text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
               {roadmap.icon}

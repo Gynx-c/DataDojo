@@ -121,7 +121,7 @@ export default function ToolsPage() {
           <p className="section-kicker">Data tools</p>
           <h1 className="mt-2 text-4xl font-black tracking-tight">Data tools</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">
-            Open and preview CSV files, or translate Excel formulas into SQL, DAX, or pandas.
+            Preview CSV files or convert Excel formulas to SQL, DAX, or pandas.
           </p>
         </header>
 
@@ -136,7 +136,7 @@ export default function ToolsPage() {
               onClick={() => setActiveTab("csv")}
               className={`border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === "csv" ? "border-emerald-700 text-stone-950 dark:border-emerald-400 dark:text-white" : "border-transparent text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"}`}
             >
-              CSV opener
+              CSV viewer
             </button>
             <button
               id="formula-tab"
@@ -166,7 +166,7 @@ export default function ToolsPage() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="section-kicker">CSV viewer</p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight">Paste or upload a dataset</h2>
+                <h2 className="mt-2 text-2xl font-black tracking-tight">Paste or upload CSV data</h2>
               </div>
             </div>
 
@@ -180,7 +180,7 @@ export default function ToolsPage() {
               className={`mt-4 rounded-xl border-2 border-dashed p-3 transition ${dragActive ? "border-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-950"}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">CSV input</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">Your CSV data</p>
                 <label className="cursor-pointer rounded-md bg-stone-900 px-3 py-2 text-xs font-semibold text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900">
                   Upload CSV
                   <input type="file" accept=".csv,text/csv" onChange={onFileChange} className="hidden" />
@@ -224,7 +224,7 @@ export default function ToolsPage() {
                   ) : (
                     <tr>
                       <td colSpan={Math.max(csvTable.headers.length || 1, 1)} className="px-3 py-6 text-center text-stone-500 dark:text-stone-400">
-                        Add CSV rows to preview the table.
+                        Add CSV data above to see a table preview.
                       </td>
                     </tr>
                   )}
@@ -237,10 +237,10 @@ export default function ToolsPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="section-kicker">Formula converter</p>
-                <h2 className="mt-2 text-2xl font-black tracking-tight">Translate Excel logic</h2>
+                <h2 className="mt-2 text-2xl font-black tracking-tight">Convert an Excel formula</h2>
               </div>
               <label className="flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300">
-                <span>Target</span>
+                <span>Convert to</span>
                 <select
                   value={target}
                   onChange={(event) => setTarget(event.target.value as "sql" | "dax" | "pandas")}
@@ -266,7 +266,7 @@ export default function ToolsPage() {
             </div>
 
             <div className="mt-5 rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-900/80">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">Notes</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">About this result</p>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-stone-600 dark:text-stone-300">
                 {convertedFormula.notes.map((note) => (
                   <li key={note}>{note}</li>

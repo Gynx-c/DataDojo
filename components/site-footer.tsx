@@ -6,14 +6,14 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-stone-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 dark:text-stone-300">
         <div>
           <div className="text-base font-bold text-stone-900 dark:text-stone-100">DataDojo</div>
-          <p className="mt-1">A practical learning platform for analysts and data professionals.</p>
+          <p className="mt-1">Build data skills with clear guides and hands-on practice.</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/quizzes" className="transition hover:text-stone-900 dark:hover:text-white">
             Quizzes
           </Link>
           <Link href="/roadmaps" className="transition hover:text-stone-900 dark:hover:text-white">
-            Roadmaps
+            My Progress
           </Link>
           <Link href="/datasets" className="transition hover:text-stone-900 dark:hover:text-white">
             Datasets
@@ -28,7 +28,7 @@ export function SiteFooter() {
             Challenges
           </Link>
           <a href="/datadojo-overview.txt" download className="transition hover:text-stone-900 dark:hover:text-white">
-            Download overview
+            Download site guide
           </a>
         </div>
       </div>

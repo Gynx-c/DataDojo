@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   try {
     body = await readLimitedBody(request, 4096);
   } catch {
-    return Response.json({ error: "Could not read the request body." }, { status: 400 });
+    return Response.json({ error: "We couldn’t read your request. Please try again." }, { status: 400 });
   }
   if ("tooLarge" in body) {
     return Response.json({ error: "Request body is too large." }, { status: 413 });
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Account progress is temporarily unavailable." }, { status: 503 });
   }
   if (!account) {
-    return Response.json({ error: "Sign in is required to save account progress." }, { status: 401 });
+    return Response.json({ error: "Sign in to save your progress." }, { status: 401 });
   }
 
   try {
@@ -181,6 +181,6 @@ export async function POST(request: Request) {
     if (errorMessage.toLowerCase().includes("rate limit")) {
       return Response.json({ error: "The account write limit has been reached. Please try again later." }, { status: 429 });
     }
-    return Response.json({ error: "Could not save account progress. Please try again." }, { status: 500 });
+    return Response.json({ error: "We couldn’t save your progress. Please try again." }, { status: 500 });
   }
 }
