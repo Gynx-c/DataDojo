@@ -1,0 +1,161 @@
+DataDojo Website Overview
+
+What this website is about
+DataDojo is a practical analytics learning platform designed to help people improve their skills in SQL, Excel, Power BI / DAX, Python, statistics, and data cleaning. The site blends education, hands-on practice, and workflow-style tooling to simulate real analyst work.
+
+Core purpose
+- Teach data and analytics skill-building in a structured way
+- Give users practical lab-style exercises
+- Let people work with real sample datasets
+- Provide interactive tasks that feel like analyst workflows
+- Create a dashboard for learning progress and achievement tracking
+
+Main sections of the website
+
+1. Home page
+The home page introduces DataDojo as a platform for analysts who want to build depth and momentum in data work. It includes:
+- summary stats for tracks, levels, and questions
+- a feature spotlight for learning progress
+- track cards for each major analytics learning domain
+- call-to-action buttons for quizzes and data tools
+
+2. Quizzes
+The quizzes page gives users structured lessons across six learning tracks:
+- SQL
+- Excel
+- Power BI / DAX
+- Python
+- Statistics
+- Data Cleaning
+
+Each track contains multiple levels:
+- Beginner
+- Intermediate
+- Pro
+
+Question types include:
+- multiple choice
+- multi-select
+- fill-in-the-blank
+
+These quizzes teach concepts such as:
+- SQL WHERE, GROUP BY, HAVING, JOIN, ORDER BY, LIMIT
+- Excel functions like SUM, IF, COUNTIF, VLOOKUP, INDEX, MATCH
+- Python and pandas fundamentals
+- descriptive stats and inference concepts
+- data validation and cleaning skills
+
+3. Dataset library
+The website includes a dataset library with realistic examples from different business domains:
+- retail sales
+- HR attrition
+- bank lending trends
+- website funnel analysis
+- inventory health
+- support tickets
+
+Each dataset has:
+- a title and business context
+- columns and sample values
+- a preview table
+- a download option for CSV export
+- searchable filtering by keyword
+
+This section is meant to give users practice-ready data they can explore in the playground or tools.
+
+4. Data playground
+The playground gives users a live sandbox for testing code. It supports:
+- SQL editing and execution
+- Python editing and execution
+- sample sales data tables
+- query result display
+- code examples
+- CSV export of SQL results
+- local draft saving in the browser
+
+Users can test queries and scripts without setting up a full database environment.
+
+5. CSV viewer and data tools
+The Tools page includes a practical CSV viewer and formula converter. Features include:
+- paste CSV data or upload a CSV file
+- drag-and-drop file import
+- automatic table preview
+- suggested SQL build based on the dataset columns
+- formula translation from Excel into SQL, DAX, or pandas
+- example formulas such as SUM, IF, COUNTIF, and arithmetic logic
+
+This part of the site turns spreadsheet skill into query logic and helps analysts move between Excel and SQL/Python workflows.
+
+6. Interactive task center
+The Tasks page is a progress-driven workspace that includes:
+- a live timer
+- score tracking
+- progress bar
+- completion checklist
+- analyst ranking or badge label
+- local browser persistence for task completion and timing
+
+Tasks are designed to mimic analyst work instead of just classroom reading. Users can check off work like:
+- data review
+- formula conversion
+- decision summary
+- validation and cleaning checks
+
+7. Challenge detail flow
+The Challenges section includes realistic scenario-based tasks such as:
+- sales cleanup sprint
+- customer segmentation SQL
+- spreadsheet reconciliation
+- executive KPI scorecard
+- data quality triage
+- A/B conversion check
+
+Each challenge includes:
+- a business scenario
+- a clear objective
+- step-by-step tasks
+- a checklist for completion
+- starter code for practice
+- a direct link into the playground
+- challenge completion tracking and saved progress
+
+8. Account and profile system
+Users can create an account with:
+- full name
+- email
+- password
+- bio
+- optional avatar image
+
+The profile dashboard shows:
+- personal info
+- quiz results
+- average score
+- tracks practiced
+- challenge completion and achievements
+- saved progress details
+
+This gives the platform a personal learning journey instead of anonymous practice.
+
+9. Achievement and progress tracking
+The site tracks user activity with:
+- quiz results
+- challenge completions
+- task streak and score indicators
+- achievement badges and unlocking logic
+
+This creates motivation and reinforces regular practice.
+
+10. Design and experience
+The user experience is built to feel like a premium data product. It includes:
+- dark mode support
+- modern visual cards and panels
+- responsive layout for mobile and desktop
+- polished navigation and dashboard blocks
+- real-world analyst branding and aesthetic
+
+Why it matters
+This website is not just a course; it is a learning workspace for aspiring analysts. It combines theory, practice, data tooling, challenge tasks, and progress tracking in a way that closely resembles real data work.
+
+Summary
+DataDojo is a full data skills platform for learning SQL, Excel, DAX, Python, statistics, and data cleaning through interactive practice, realistic datasets, code execution, formula conversion, and challenge workflows.

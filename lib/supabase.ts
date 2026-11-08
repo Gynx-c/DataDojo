@@ -1,0 +1,220 @@
+import { createClient, type User } from "@supabase/supabase-js";
+
+export type ProfileRecord = {
+  id: string;
+  email: string;
+  full_name: string;
+  bio: string;
+  avatar_url: string;
+  created_at: string;
+};
+
+export type QuizResult = {
+  id: string;
+  track: string;
+  level: string;
+  score: number;
+  total_questions: number;
+  completed_at: string;
+};
+
+export type ChallengeResult = {
+  challenge_id: string;
+  completed_at: string;
+};
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+const authRedirectOrigin = process.env.NEXT_PUBLIC_APP_URL ?? "";
+
+export const supabase =
+  supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
+
+export function isSupabaseConfigured() {
+  return supabase !== null;
+}
+
+export function getAuthCallbackUrl() {
+  const origin = authRedirectOrigin || (typeof window !== "undefined" ? window.location.origin : "");
+  if (!origin) throw new Error("The app URL is not available for the email confirmation link.");
+  return new URL("/auth/callback", origin).toString();
+}
+
+export function requireSupabase() {
+  if (!supabase) {
+    throw new Error("Account services are not configured yet. Add your Supabase URL and anon key to .env.local.");
+  }
+
+  return supabase;
+}
+
+export async function postAccountProgress(payload: Record<string, unknown>) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  const accessToken = data.session?.access_token;
+  if (!accessToken) return null;
+
+  const response = await fetch("/api/progress", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const responseText = await response.text();
+  let responseBody: unknown;
+  try {
+    responseBody = JSON.parse(responseText);
+  } catch {
+    throw new Error("The progress service returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    const message = typeof responseBody === "object"
+      && responseBody !== null
+      && "error" in responseBody
+      && typeof responseBody.error === "string"
+      ? responseBody.error
+      : "Could not save account progress. Please try again.";
+    throw new Error(message);
+  }
+
+  if (typeof responseBody !== "object" || responseBody === null || !("ok" in responseBody) || responseBody.ok !== true) {
+    throw new Error("The progress service returned an invalid response.");
+  }
+  return responseBody;
+}
+
+function mapProfile(user: User, record?: Partial<ProfileRecord> | null): ProfileRecord {
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    full_name: record?.full_name ?? user.user_metadata?.full_name ?? "DataDojo learner",
+    bio: record?.bio ?? user.user_metadata?.bio ?? "",
+    avatar_url: record?.avatar_url ?? user.user_metadata?.avatar_url ?? "",
+    created_at: record?.created_at ?? user.created_at,
+  };
+}
+
+export async function createAccount(profile: {
+  email: string;
+  password: string;
+  full_name: string;
+  bio: string;
+  avatar_url: string;
+    emailRedirectTo: string;
+}) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signUp({
+    email: profile.email,
+    password: profile.password,
+    options: {
+      emailRedirectTo: profile.emailRedirectTo,
+      data: {
+        full_name: profile.full_name,
+        bio: profile.bio,
+        avatar_url: profile.avatar_url,
+      },
+    },
+  });
+
+  if (error) throw error;
+  if (!data.user) throw new Error("Supabase did not return a user for this sign-up.");
+
+  return {
+    profile: mapProfile(data.user),
+    needsEmailConfirmation: !data.session,
+  };
+}
+
+export async function signInToAccount(email: string, password: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  if (!data.user) throw new Error("Sign-in completed without a user session.");
+
+  return mapProfile(data.user);
+}
+
+export async function resendSignupConfirmation(email: string) {
+  const client = requireSupabase();
+  const { error } = await client.auth.resend({
+    email,
+    type: "signup",
+    options: { emailRedirectTo: getAuthCallbackUrl() },
+  });
+  if (error) throw error;
+}
+
+export async function getProfile(user?: User) {
+  const client = requireSupabase();
+  let activeUser = user;
+
+  if (!activeUser) {
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    activeUser = data.session?.user;
+  }
+
+  if (!activeUser) return null;
+
+  const fallbackProfile = mapProfile(activeUser);
+  const { data, error } = await client
+    .from("profiles")
+    .select("id, email, full_name, bio, avatar_url, created_at")
+    .eq("id", activeUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.warn("Could not load the profile row; using Supabase Auth profile metadata.", error.message);
+    return fallbackProfile;
+  }
+
+  return mapProfile(activeUser, data);
+}
+
+export async function getQuizResults() {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("quiz_results")
+    .select("id, track, level, score, total_questions, completed_at")
+    .order("completed_at", { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []) as QuizResult[];
+}
+
+export async function saveQuizResult(result: Omit<QuizResult, "id" | "completed_at">) {
+  const response = await postAccountProgress({
+    action: "save-quiz-result",
+    track: result.track,
+    level: result.level,
+    score: result.score,
+    totalQuestions: result.total_questions,
+  });
+  return response !== null;
+}
+
+export async function getChallengeResults() {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("challenge_results")
+    .select("challenge_id, completed_at")
+    .order("completed_at", { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []) as ChallengeResult[];
+}
+
+export async function saveChallengeResult(challengeId: string) {
+  const response = await postAccountProgress({ action: "save-challenge-result", challengeId });
+  return response !== null;
+}
+
+export async function signOut() {
+  const client = requireSupabase();
+  const { error } = await client.auth.signOut();
+  if (error) throw error;
+}

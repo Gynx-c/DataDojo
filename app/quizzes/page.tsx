@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { trackDetails, quizBankParsed } from "@/lib/content";
+
+import { BackButton } from "@/components/back-button";
+
+export default function QuizzesPage() {
+  return (
+    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <BackButton
+        label="← Back"
+        className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+      />
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">Practice labs</p>
+        <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 dark:text-white">Quizzes</h1>
+        <p className="mt-3 max-w-2xl text-slate-600 dark:text-slate-300">
+          Build confidence across the core analyst tracks with short, skill-based quizzes.
+        </p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {Object.entries(trackDetails).map(([trackKey, track]) => (
+          <div key={trackKey} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-4 inline-flex rounded-xl bg-sky-100 px-3 py-2 text-sm font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+              {track.label}
+            </div>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">{track.label} essentials</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{track.description}</p>
+
+            <div className="mt-5">
+              <Link
+                href={`/quizzes/${trackKey}`}
+                className="inline-flex rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-700 dark:text-slate-200"
+              >
+                Choose level
+              </Link>
+            </div>
+
+            <div className="mt-5 text-sm text-slate-500 dark:text-slate-400">
+              {Object.values(quizBankParsed[trackKey as keyof typeof quizBankParsed]).reduce((sum, level) => sum + level.length, 0)} questions
+            </div>
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
