@@ -19,7 +19,11 @@ const navigation = [
   { href: "/challenges", label: "Challenges" },
 ];
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  variant?: "app" | "public";
+};
+
+export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
@@ -27,6 +31,8 @@ export function SiteHeader() {
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
+    if (variant === "public") return;
+
     if (isGuestMode()) {
       setIsLoggedIn(true);
       return;
@@ -42,7 +48,7 @@ export function SiteHeader() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [variant]);
 
   const handleSignOut = async () => {
     setLoggingOut(true);
@@ -65,9 +71,11 @@ export function SiteHeader() {
     }
   };
 
-  const menuNavigation = isLoggedIn
-    ? [...navigation, { href: "/dashboard", label: "Profile" }]
-    : navigation;
+  const menuNavigation = variant === "public"
+    ? []
+    : isLoggedIn
+      ? [...navigation, { href: "/dashboard", label: "Profile" }]
+      : navigation;
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(27,66,62,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
@@ -86,21 +94,36 @@ export function SiteHeader() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
-          {menuNavigation.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-stone-600 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        {variant === "app" ? (
+          <nav className="hidden items-center gap-6 md:flex">
+            {menuNavigation.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-stone-600 transition hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
 
         <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle />
-          {isLoggedIn === false ? (
+          {variant === "public" ? (
+            <>
+              <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-stone-50 transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+              >
+                Sign up
+              </Link>
+            </>
+          ) : null}
+          {variant === "app" && isLoggedIn === false ? (
             <>
               <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
@@ -113,7 +136,7 @@ export function SiteHeader() {
               </Link>
             </>
           ) : null}
-          {isLoggedIn ? (
+          {variant === "app" && isLoggedIn ? (
             <button
               type="button"
               onClick={() => void handleSignOut()}
@@ -151,7 +174,17 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            {isLoggedIn === false ? (
+            {variant === "public" ? (
+              <>
+                <Link href="/login" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
+                  Log in
+                </Link>
+                <Link href="/signup" onClick={() => setMenuOpen(false)} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-stone-50 dark:bg-stone-100 dark:text-stone-900">
+                  Sign up
+                </Link>
+              </>
+            ) : null}
+            {variant === "app" && isLoggedIn === false ? (
               <>
                 <Link href="/login" onClick={() => setMenuOpen(false)} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
@@ -161,7 +194,7 @@ export function SiteHeader() {
                 </Link>
               </>
             ) : null}
-            {isLoggedIn ? (
+            {variant === "app" && isLoggedIn ? (
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
