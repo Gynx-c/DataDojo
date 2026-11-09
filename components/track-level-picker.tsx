@@ -3,9 +3,9 @@ import { type Level, type Track, getTrackLevelQuestions, levelDetails } from "@/
 
 const levels = Object.keys(levelDetails) as Level[];
 const descriptions: Record<Level, string> = {
-  beginner: "Learn the basics with short, clear questions.",
-  intermediate: "Use what you know to solve more detailed problems.",
-  pro: "Try advanced questions based on real work situations.",
+  beginner: "Build core knowledge with essential terms and straightforward examples.",
+  intermediate: "Apply concepts to common workflows and interpret their results.",
+  pro: "Use advanced features and techniques across real-world workflows.",
 };
 
 export function TrackLevelPicker({ track, label }: { track: Track; label: string }) {
