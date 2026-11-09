@@ -18,6 +18,17 @@ export const questionSchema = z.object({
   options: z.array(z.string()).optional(),
   answer: z.union([z.string(), z.array(z.string())]),
   explanation: z.string(),
+}).superRefine((question, context) => {
+  if (!question.options) return;
+  const options = new Set(question.options.map((option) => option.trim().toLowerCase()));
+  const answers = Array.isArray(question.answer) ? question.answer : [question.answer];
+  if (answers.some((answer) => !options.has(answer.trim().toLowerCase()))) {
+    context.addIssue({
+      code: "custom",
+      message: "Every answer must appear in the question options.",
+      path: ["answer"],
+    });
+  }
 });
 
 export const quizBankSchema = z.record(
@@ -69,14 +80,28 @@ const makeQuestion = (
   answer: string | string[],
   explanation: string,
   options?: string[],
-): QuizQuestion => ({
-  id,
-  prompt,
-  type,
-  answer,
-  explanation,
-  ...(options ? { options } : {}),
-});
+): QuizQuestion => {
+  let orderedOptions = options;
+  if (options?.length) {
+    const answers = new Set((Array.isArray(answer) ? answer : [answer]).map((value) => value.trim().toLowerCase()));
+    const correctIndex = options.findIndex((option) => answers.has(option.trim().toLowerCase()));
+    const questionNumber = Number(id.match(/-(\d+)$/)?.[1] ?? 1);
+    if (correctIndex >= 0 && Number.isInteger(questionNumber)) {
+      const targetIndex = (questionNumber - 1) % options.length;
+      orderedOptions = options.filter((_, index) => index !== correctIndex);
+      orderedOptions.splice(targetIndex, 0, options[correctIndex]);
+    }
+  }
+
+  return {
+    id,
+    prompt,
+    type,
+    answer,
+    explanation,
+    ...(orderedOptions ? { options: orderedOptions } : {}),
+  };
+};
 
 const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
   sql: {
@@ -109,7 +134,7 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
       makeQuestion("sql-p-2", "Which clause is evaluated after GROUP BY and before ORDER BY?", "multiple-choice", "HAVING", "HAVING runs after aggregation and before final sorting.", ["WHERE", "HAVING", "LIMIT", "JOIN"]),
       makeQuestion("sql-p-3", "Which clause is used with window functions to define partitions?", "fill-in-the-blank", "PARTITION BY", "PARTITION BY creates logical windows or groups within the data.",),
       makeQuestion("sql-p-4", "What does ROW_NUMBER() give you?", "multiple-choice", "A unique sequential number per row in a partition", "ROW_NUMBER() assigns a unique ordinal within the window.", ["A unique sequential number per row in a partition", "A total count of rows", "The max row value", "A date conversion"]),
-      makeQuestion("sql-p-5", "When should you use a Common Table Expression?", "multiple-choice", "When you need readable intermediate logic", "CTEs improve readability for multi-step queries.", ["When you need readable intermediate logic", "When you need to drop a table", "To encrypt values", "To create an index"]),
+      makeQuestion("sql-p-5", "A report query repeats multi-step filters and aggregations in nested subqueries. Which feature can name intermediate results to improve readability without persisting them?", "multiple-choice", "Common Table Expression (CTE)", "A CTE names a query result for reuse within the statement without creating a persistent object.", ["Common Table Expression (CTE)", "Temporary table", "View", "Stored procedure"]),
       makeQuestion("sql-p-6", "What is the purpose of CASE WHEN?", "multiple-choice", "To create conditional logic in a query", "CASE WHEN classifies rows based on conditional logic.", ["To create conditional logic in a query", "To sort columns", "To update data", "To join tables"]),
       makeQuestion("sql-p-7", "Which join produces every combination of rows from both tables?", "multiple-choice", "CROSS JOIN", "CROSS JOIN creates a Cartesian product.", ["CROSS JOIN", "LEFT JOIN", "FULL OUTER JOIN", "SELF JOIN"]),
       makeQuestion("sql-p-8", "What does EXTRACT do in SQL?", "multiple-choice", "Pulls a date/time component from a value", "EXTRACT retrieves fragments like year, month, or day.", ["Pulls a date/time component from a value", "Adds a new table", "Deletes nulls", "Chooses a random row"]),
@@ -147,7 +172,7 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
       makeQuestion("excel-p-2", "Name the logical function that returns TRUE only if all conditions are true.", "fill-in-the-blank", "AND", "AND evaluates whether each condition is true.",),
       makeQuestion("excel-p-3", "Which function can return the value in a row and column intersection?", "multiple-choice", "INDEX()", "INDEX uses row and column positions to retrieve a value.", ["INDEX()", "MATCH()", "COUNTIFS()", "AVERAGEIFS()"]),
       makeQuestion("excel-p-4", "What is a good use case for SUMIFS?", "multiple-choice", "Summing values across multiple criteria", "SUMIFS applies multiple conditions before summing.", ["Summing values across multiple criteria", "Finding duplicates", "Creating ranges", "Adding charts"]),
-      makeQuestion("excel-p-5", "Which function checks if two values are equal and returns a specified output if they are?", "multiple-choice", "IFERROR()", "IFERROR handles errors from formulas and prevents broken outputs.", ["IFERROR()", "SUMIF()", "MAX()", "VLOOKUP()"]),
+      makeQuestion("excel-p-5", "Which function returns one value when a condition is true and another when it is false?", "multiple-choice", "IF()", "IF evaluates a logical test and returns the corresponding true or false result.", ["IF()", "IFERROR()", "IFS()", "SWITCH()"]),
       makeQuestion("excel-p-6", "What is the purpose of XLOOKUP?", "multiple-choice", "To perform flexible lookups in a single function", "XLOOKUP replaces older lookup functions with more flexible behavior.", ["To perform flexible lookups in a single function", "To aggregate values", "To create dashboards", "To format cells"]),
       makeQuestion("excel-p-7", "Which Excel feature supports dynamic arrays?", "multiple-choice", "SPILL ranges", "Dynamic arrays spill results across adjacent cells.", ["SPILL ranges", "Pivot tables", "Freeze panes", "Data labels"]),
       makeQuestion("excel-p-8", "What does OFFSET do?", "multiple-choice", "Returns a reference offset from a starting point", "OFFSET moves a reference by a given number of rows and columns.", ["Returns a reference offset from a starting point", "Adds a chart", "Counts text values", "Creates a filter"]),
@@ -183,7 +208,7 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
     pro: [
       makeQuestion("stats-p-1", "What does a confidence interval reflect?", "multiple-choice", "A range of plausible values for a parameter", "A confidence interval accounts for sampling error.", ["A range of plausible values for a parameter", "The exact true value", "A table of counts", "No uncertainty"]),
       makeQuestion("stats-p-2", "When sample size increases, the standard error generally", "fill-in-the-blank", "decreases", "Larger samples reduce noise from the sample estimate.",),
-      makeQuestion("stats-p-3", "A Type II error occurs when", "multiple-choice", "You fail to reject a false null hypothesis", "Type II error is a missed detection of a real effect.", ["You fail to reject a false null hypothesis", "You reject a true null hypothesis", "The sample is too large", "You calculate a mean"]),
+      makeQuestion("stats-p-3", "A study concludes that a treatment has no measurable effect, even though the treatment truly works. Which error did the study make?", "multiple-choice", "Type II error", "A Type II error occurs when a test fails to reject a false null hypothesis.", ["Type II error", "Type I error", "A measurement error", "A sampling-frame error"]),
       makeQuestion("stats-p-4", "What is the purpose of hypothesis testing?", "multiple-choice", "To evaluate evidence for a claim using data", "Hypothesis tests compare observed results against expected behavior.", ["To evaluate evidence for a claim using data", "To rewrite formulas", "To remove duplicates", "To write SQL"]),
       makeQuestion("stats-p-5", "Which measure is best for comparing variability across different units?", "multiple-choice", "Coefficient of variation", "Coefficient of variation standardizes variability relative to the mean.", ["Coefficient of variation", "Median", "Mode", "Total sum"]),
       makeQuestion("stats-p-6", "If the distribution is symmetric and unimodal, what is a common default model?", "multiple-choice", "Normal distribution", "The normal distribution is a common model for symmetric data.", ["Normal distribution", "Uniform distribution", "Binomial distribution", "Poisson distribution"]),
@@ -222,7 +247,7 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
       makeQuestion("python-p-1", "Which pandas method parses date strings into datetime objects?", "multiple-choice", "to_datetime()", "to_datetime standardizes date-like strings into datetime values.", ["to_datetime()", "read_csv()", "astype()", "match()"]),
       makeQuestion("python-p-2", "The technique that avoids chained indexing warnings is", "fill-in-the-blank", "loc/iloc selection", "Using explicit .loc and .iloc selection helps avoid ambiguous assignment.",),
       makeQuestion("python-p-3", "What is the purpose of a multi-index?", "multiple-choice", "Represent hierarchical labels", "Multi-indexes allow more than one level of labels for rows or columns.", ["Represent hierarchical labels", "Display missing values", "Count categories", "Create JSON files"]),
-      makeQuestion("python-p-4", "Which method can be used to reshape a DataFrame from long to wide format?", "multiple-choice", "pivot()", "pivot reorganizes rows into columns based on a key.", ["pivot()", "groupby()", "merge()", "sort_values()"]),
+      makeQuestion("python-p-4", "Each employee-month pair in a DataFrame has exactly one sales value. Which pandas method reshapes month values into columns without aggregating?", "multiple-choice", "pivot()", "pivot reshapes unique index-column pairs; pivot_table is needed when pairs have multiple values to aggregate.", ["pivot()", "pivot_table()", "melt()", "stack()"]),
       makeQuestion("python-p-5", "Which concept is essential for handling time series rolling summaries?", "multiple-choice", "Window operations", "Rolling windows compute values across a moving time period.", ["Window operations", "Pattern matching", "String slicing", "Memory leaks"]),
       makeQuestion("python-p-6", "Which method is often used to combine DataFrames by index when the key is already the index?", "multiple-choice", "join()", "join() combines DataFrames based on index or key alignment.", ["join()", "merge()", "concat()", "append()"]),
       makeQuestion("python-p-7", "What is the advantage of using .assign()?", "multiple-choice", "It creates new columns in a clear, chainable way", "assign keeps transformation steps readable and composable.", ["It creates new columns in a clear, chainable way", "It sorts values", "It reduces memory", "It exports CSV"]),
@@ -260,7 +285,7 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
       makeQuestion("clean-p-1", "Which rule is commonly used to keep only rows that meet expected data-quality conditions?", "multiple-choice", "A validation rule", "Validation rules enforce predetermined quality thresholds.", ["A validation rule", "A row limit", "A merge key", "An index"]),
       makeQuestion("clean-p-2", "Name the process of checking whether a field meets expected formats and ranges.", "fill-in-the-blank", "validation", "Validation ensures values are plausible, consistent, and compliant.",),
       makeQuestion("clean-p-3", "What is the main benefit of documenting transformation rules?", "multiple-choice", "Reproducibility and auditability", "Documentation makes the pipeline transparent and reproducible.", ["Reproducibility and auditability", "Faster visual design", "Less CPU usage", "More network traffic"]),
-      makeQuestion("clean-p-4", "Which step is most important before joining messy customer records across systems?", "multiple-choice", "Normalize key fields and names", "Standardized keys reduce false mismatches in joins.", ["Normalize key fields and names", "Drop all nulls", "Delete all columns", "Add random IDs"]),
+      makeQuestion("clean-p-4", "Customer IDs arrive with inconsistent casing, whitespace, and punctuation across two systems. What should happen before matching records?", "multiple-choice", "Standardize the key values using a consistent normalization rule", "Canonicalizing key values prevents formatting differences from creating false non-matches.", ["Standardize the key values using a consistent normalization rule", "Hash the raw values before changing them", "Deduplicate each source using every column", "Replace unmatched IDs with generated values"]),
       makeQuestion("clean-p-5", "Why are checksums or hash comparisons useful in data cleaning pipelines?", "multiple-choice", "They help verify data integrity across transformations", "Checks help ensure data is unchanged through the pipeline.", ["They help verify data integrity across transformations", "They create visual summaries", "They convert strings to numbers", "They remove outliers automatically"]),
       makeQuestion("clean-p-6", "What is a common reason to use schema validation?", "multiple-choice", "To prevent malformed records from entering analysis", "Schema checks reject rows outside expected structures or types.", ["To prevent malformed records from entering analysis", "To reduce code complexity", "To hide missing values", "To add charts"]),
       makeQuestion("clean-p-7", "What is the risk of not handling missing values explicitly?", "multiple-choice", "Biased results and broken aggregations", "Unmanaged nulls can distort summaries and decision-making.", ["Biased results and broken aggregations", "Lower chart quality", "Faster table loads", "More duplicates"]),
@@ -298,12 +323,12 @@ const quizTemplates: Record<Track, Record<Level, QuizQuestion[]>> = {
       makeQuestion("powerbi-p-1", "What is the purpose of a star schema in a semantic model?", "multiple-choice", "Simplify reporting by separating facts and dimensions", "A star schema helps queries and business reporting stay efficient and intuitive.", ["Simplify reporting by separating facts and dimensions", "Add more rows to the fact table", "Convert charts to measures", "Make all columns text"]),
       makeQuestion("powerbi-p-2", "Which DAX function is commonly used to compare a row against the previous row in a sequence?", "fill-in-the-blank", "EARLIER()", "EARLIER captures the outer row context when needed.",),
       makeQuestion("powerbi-p-3", "What is the role of a relationship in Power BI?", "multiple-choice", "Link tables through keys so reports can analyze connected data", "Relationships allow related data to be filtered and aggregated together.", ["Link tables through keys so reports can analyze connected data", "Convert rows to text", "Delete duplicates", "Visualize columns"]),
-      makeQuestion("powerbi-p-4", "Which DAX function is used to create cumulative totals?", "multiple-choice", "TOTALYTD()", "TOTALYTD calculates a running total over time.", ["TOTALYTD()", "AVERAGEX()", "FORMAT()", "DISTINCT()"]),
+      makeQuestion("powerbi-p-4", "A measure should show cumulative sales from the start of the year through the current date context. Which DAX function is designed for this calculation?", "multiple-choice", "TOTALYTD()", "TOTALYTD evaluates an expression year to date using the current date context.", ["TOTALYTD()", "SAMEPERIODLASTYEAR()", "DATEADD()", "DATESYTD()"]),
       makeQuestion("powerbi-p-5", "A slow report often points to issues with", "multiple-choice", "model design and filter complexity", "Complex model patterns and poor relationships often explain slow measures.", ["model design and filter complexity", "data source colors", "chart theme only", "table names"]),
       makeQuestion("powerbi-p-6", "What does USERELATIONSHIP() do?", "multiple-choice", "Selects an inactive relationship for a calculation", "It lets you choose a specific relationship in a DAX calculation.", ["Selects an inactive relationship for a calculation", "Deletes the relationship", "Creates a new data table", "Removes filters from the page"]),
       makeQuestion("powerbi-p-7", "Which DAX pattern is often used to build time intelligence?", "multiple-choice", "A date table plus DATEADD or TOTALYTD", "Date tables make advanced time intelligence calculations possible and readable.", ["A date table plus DATEADD or TOTALYTD", "A bar chart", "A CSV export", "A text slicer"]),
       makeQuestion("powerbi-p-8", "What is a common use of KEEPFILTERS()?", "multiple-choice", "Preserve user-applied filters during a calculation", "KEEPFILTERS maintains external filters while evaluating a calculation.", ["Preserve user-applied filters during a calculation", "Remove all filters", "Lock the model", "Rename insights"]),
-      makeQuestion("powerbi-p-9", "The process of building reusable reusable logic in Power BI is often written as", "fill-in-the-blank", "measures", "Measures encapsulate reusable analytics logic.",),
+      makeQuestion("powerbi-p-9", "The process of building reusable logic in Power BI is often written as", "fill-in-the-blank", "measures", "Measures encapsulate reusable analytics logic.",),
       makeQuestion("powerbi-p-10", "What is the benefit of a well-designed data model?", "multiple-choice", "Faster reporting and easier analysis", "A clean model reduces complexity and improves performance.", ["Faster reporting and easier analysis", "Lower model size only", "Ignore data quality", "Hide the source tables"]),
     ],
   },
