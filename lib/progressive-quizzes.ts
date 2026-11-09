@@ -10,6 +10,7 @@ export type LocalQuizHistoryEntry = {
   track: Track;
   level: Level;
   score: number;
+  chosen_answer?: string | string[];
   completed_at: string;
 };
 
@@ -19,6 +20,14 @@ export type UserProgress = {
   quizzes_completed: number;
   average_score: number;
 };
+
+export function formatChosenQuizAnswer(entry: LocalQuizHistoryEntry) {
+  if (entry.chosen_answer === undefined) return "Not recorded for this answer";
+  if (Array.isArray(entry.chosen_answer)) {
+    return entry.chosen_answer.length ? entry.chosen_answer.join(", ") : "No answer selected";
+  }
+  return entry.chosen_answer || "No answer selected";
+}
 
 const levels: Level[] = ["beginner", "intermediate", "pro"];
 

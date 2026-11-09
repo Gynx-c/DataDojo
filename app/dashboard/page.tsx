@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
-import { getLevelDisplayName, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
+import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
 import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, QuizResult, signOut } from "@/lib/supabase";
-import { downloadQuizHistoryCsv, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
+import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
 import { getPreservedBadgeIds, getQuizHistory, getUserProgress, hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
 
 export default function DashboardPage() {
@@ -21,11 +21,14 @@ export default function DashboardPage() {
   const [challengeResultsAvailable, setChallengeResultsAvailable] = useState(true);
   const [historyAvailable, setHistoryAvailable] = useState(true);
   const [progressAvailable, setProgressAvailable] = useState(true);
+  const [analyticsTrack, setAnalyticsTrack] = useState<"all" | Track>("all");
   const [resetScope, setResetScope] = useState<"all" | Track>("all");
   const [resetConfirmation, setResetConfirmation] = useState("");
   const [resetPromptOpen, setResetPromptOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetMessage, setResetMessage] = useState("");
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfExportError, setPdfExportError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -85,14 +88,47 @@ export default function DashboardPage() {
   const achievements = getAchievements(results, challengeResults.length, preservedBadgeIds);
   const validQuizHistory = quizHistory.filter((entry) =>
     Object.prototype.hasOwnProperty.call(trackDetails, entry.track)
+    && (entry.level === "beginner" || entry.level === "intermediate" || entry.level === "pro")
     && (entry.score === 0 || entry.score === 1)
     && Boolean(getLocalDayKey(new Date(entry.completed_at))),
   );
+  const analyticsHistory = analyticsTrack === "all"
+    ? validQuizHistory
+    : validQuizHistory.filter((entry) => entry.track === analyticsTrack);
+  const analyticsCorrect = analyticsHistory.reduce((total, entry) => total + entry.score, 0);
+  const analyticsAccuracy = analyticsHistory.length ? Math.round((analyticsCorrect / analyticsHistory.length) * 100) : null;
+  const reportCorrectAnswers = validQuizHistory.reduce((total, entry) => total + entry.score, 0);
+  const reportMissedAnswers = validQuizHistory.length - reportCorrectAnswers;
+  const reportAccuracy = validQuizHistory.length
+    ? Math.round((reportCorrectAnswers / validQuizHistory.length) * 100)
+    : 0;
+  const reportByTrack = Object.entries(trackDetails).map(([track, details]) => {
+    const entries = validQuizHistory.filter((entry) => entry.track === track);
+    const correct = entries.reduce((total, entry) => total + entry.score, 0);
+    return {
+      track: track as Track,
+      label: details.label,
+      answered: entries.length,
+      correct,
+      missed: entries.length - correct,
+      accuracy: entries.length ? Math.round((correct / entries.length) * 100) : null,
+    };
+  });
+  const difficultyStats = (["beginner", "intermediate", "pro"] as const).map((level) => {
+    const levelHistory = analyticsHistory.filter((entry) => entry.level === level);
+    const correct = levelHistory.reduce((total, entry) => total + entry.score, 0);
+    return {
+      level,
+      answered: levelHistory.length,
+      correct,
+      failed: levelHistory.length - correct,
+    };
+  });
   const today = new Date();
   const todayKey = getLocalDayKey(today);
   const activityByDay = new Map<string, number>();
   const historyDays = new Set<string>();
-  for (const entry of validQuizHistory) {
+  for (const entry of analyticsHistory) {
     const dayKey = getLocalDayKey(new Date(entry.completed_at));
     if (!dayKey) continue;
     activityByDay.set(dayKey, (activityByDay.get(dayKey) ?? 0) + 1);
@@ -112,6 +148,13 @@ export default function DashboardPage() {
   const weeklyQuestionCount = weeklyActivity.reduce((sum, day) => sum + day.count, 0);
   const activeDaysThisWeek = weeklyActivity.filter((day) => day.count > 0).length;
   const maxDailyActivity = Math.max(1, ...weeklyActivity.map((day) => day.count));
+  const analyticsLatestEntry = analyticsHistory.reduce<LocalQuizHistoryEntry | null>(
+    (latest, entry) => !latest || entry.completed_at > latest.completed_at ? entry : latest,
+    null,
+  );
+  const analyticsProgress = analyticsTrack === "all"
+    ? null
+    : userProgress.find((entry) => entry.track === analyticsTrack) ?? null;
   const streakCursor = new Date(today);
   streakCursor.setHours(0, 0, 0, 0);
   if (!historyDays.has(todayKey)) streakCursor.setDate(streakCursor.getDate() - 1);
@@ -133,6 +176,24 @@ export default function DashboardPage() {
   const focusTrackDetails = focusTrack ? trackDetails[focusTrack[0] as Track] : null;
   const focusAccuracy = focusTrack ? Math.round((focusTrack[1].correct / focusTrack[1].answered) * 100) : null;
   const learnerName = profile?.full_name.trim().split(/\s+/)[0] || "learner";
+
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    setPdfExportError("");
+    try {
+      const { downloadQuizReportPdf } = await import("@/lib/quiz-report-pdf");
+      downloadQuizReportPdf({
+        learnerName: profile?.full_name || "DataDojo learner",
+        email: profile?.email || "",
+        quizResults: results,
+        questionHistory: validQuizHistory,
+      });
+    } catch (exportError) {
+      setPdfExportError(exportError instanceof Error ? exportError.message : "We couldn’t create your PDF report. Please try again.");
+    } finally {
+      setExportingPdf(false);
+    }
+  };
 
   const handleResetProgress = async () => {
     if (resetConfirmation !== "RESET") return;
@@ -250,18 +311,44 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]" aria-label="Learning insights">
+        <section className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]" aria-label="Learning analytics">
           <div className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
-            <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-4 border-b border-stone-200 pb-4 dark:border-stone-700 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Practice activity</p>
-                <h2 className="mt-2 text-xl font-bold">Your last 7 days</h2>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Tool performance</p>
+                <h2 className="mt-2 text-xl font-bold">{analyticsTrack === "all" ? "All tools" : trackDetails[analyticsTrack].label} analytics</h2>
               </div>
-              <p className="text-sm text-stone-500 dark:text-stone-400">Questions answered</p>
+              <label className="flex flex-col gap-1.5 text-xs font-semibold text-stone-600 dark:text-stone-300 sm:min-w-48">
+                Choose a tool
+                <select
+                  aria-label="Choose a tool for analytics"
+                  value={analyticsTrack}
+                  onChange={(event) => setAnalyticsTrack(event.target.value as "all" | Track)}
+                  className="rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-medium text-stone-800 shadow-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100"
+                >
+                  <option value="all">All tools</option>
+                  {Object.entries(trackDetails).map(([track, details]) => (
+                    <option key={track} value={track}>{details.label}</option>
+                  ))}
+                </select>
+              </label>
             </div>
             {historyAvailable ? (
               <>
-                <div className="mt-6 grid h-36 grid-cols-7 items-end gap-3" role="img" aria-label={`${weeklyQuestionCount} questions answered across ${activeDaysThisWeek} active days in the last seven days`}>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Metric label="Questions answered" value={String(analyticsHistory.length)} />
+                  <Metric label="Answer accuracy" value={analyticsAccuracy === null ? "—" : `${analyticsAccuracy}%`} />
+                  <Metric label="This week" value={String(weeklyQuestionCount)} />
+                  <Metric label="Active days" value={`${activeDaysThisWeek} / 7`} />
+                </div>
+                <div className="mt-6 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-stone-800 dark:text-stone-200">Practice activity</p>
+                    <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Questions answered in the last 7 days</p>
+                  </div>
+                  <p className="text-xs text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "All tools" : trackDetails[analyticsTrack].label}</p>
+                </div>
+                <div className="mt-4 grid h-36 grid-cols-7 items-end gap-3" role="img" aria-label={`${weeklyQuestionCount} questions answered across ${activeDaysThisWeek} active days in the last seven days for ${analyticsTrack === "all" ? "all tools" : trackDetails[analyticsTrack].label}`}>
                   {weeklyActivity.map((day) => (
                     <div key={day.dayKey} className="flex h-full flex-col items-center justify-end gap-2">
                       <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{day.count || ""}</span>
@@ -275,16 +362,9 @@ export default function DashboardPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-stone-200 pt-5 dark:border-stone-700">
-                  <div>
-                    <p className="text-2xl font-black tracking-tight">{weeklyQuestionCount}</p>
-                    <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">questions this week</p>
-                  </div>
-                  <div>
-                    <p className="text-2xl font-black tracking-tight">{activeDaysThisWeek}<span className="text-sm font-semibold text-stone-500"> / 7</span></p>
-                    <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">days practiced</p>
-                  </div>
-                </div>
+                <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">
+                  {analyticsTrack === "all" ? "Combined learning activity across every tool." : `Showing activity for ${trackDetails[analyticsTrack].label} only.`}
+                </p>
               </>
             ) : (
               <p className="mt-6 text-sm leading-6 text-stone-600 dark:text-stone-300">Practice activity is temporarily unavailable. Refresh the page to try again.</p>
@@ -292,7 +372,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-col rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Your momentum</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Your momentum" : `${trackDetails[analyticsTrack].label} momentum`}</p>
             <div className="mt-3 flex items-center gap-4">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950/50" aria-hidden="true">✦</div>
               <div>
@@ -301,8 +381,29 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="mt-6 flex-1 rounded-2xl bg-stone-50 p-4 dark:bg-stone-950/60">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">Recommended focus</p>
-              {focusTrackDetails && focusTrack && focusAccuracy !== null ? (
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Recommended focus" : "Tool snapshot"}</p>
+              {analyticsTrack !== "all" && analyticsHistory.length > 0 ? (
+                <>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="font-bold">{trackDetails[analyticsTrack].label}</span>
+                    <span className="text-sm font-semibold text-stone-600 dark:text-stone-300">{analyticsAccuracy}% accuracy</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-stone-500 dark:text-stone-400">
+                    {analyticsProgress ? `${getLevelDisplayName(analyticsProgress.current_tier)} level · ${analyticsProgress.quizzes_completed} quizzes completed.` : `${analyticsHistory.length} questions answered.`}
+                    {analyticsLatestEntry ? ` Last practiced ${new Date(analyticsLatestEntry.completed_at).toLocaleDateString()}.` : ""}
+                  </p>
+                  <Link href={`/quizzes/${analyticsTrack}`} className="mt-4 inline-flex text-sm font-semibold text-emerald-800 hover:text-emerald-600 dark:text-emerald-300">
+                    Practice {trackDetails[analyticsTrack].label} <span className="ml-1" aria-hidden="true">→</span>
+                  </Link>
+                </>
+              ) : analyticsTrack !== "all" ? (
+                <div className="mt-3">
+                  <p className="text-sm leading-6 text-stone-600 dark:text-stone-300">No quiz answers recorded for {trackDetails[analyticsTrack].label} yet.</p>
+                  <Link href={`/quizzes/${analyticsTrack}`} className="mt-4 inline-flex text-sm font-semibold text-emerald-800 hover:text-emerald-600 dark:text-emerald-300">
+                    Start this tool <span className="ml-1" aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              ) : focusTrackDetails && focusTrack && focusAccuracy !== null ? (
                 <>
                   <div className="mt-3 flex items-center justify-between gap-3">
                     <span className="font-bold">{focusTrackDetails.label}</span>
@@ -320,6 +421,39 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
+        </section>
+
+        <section className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80 sm:p-7" aria-labelledby="difficulty-outcomes-heading">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Answer breakdown</p>
+              <h2 id="difficulty-outcomes-heading" className="mt-2 text-xl font-bold">Question outcomes by difficulty</h2>
+            </div>
+            <p className="text-sm text-stone-500 dark:text-stone-400">
+              {analyticsTrack === "all" ? "All tools" : trackDetails[analyticsTrack].label}
+              {" · "}Correct and missed answers
+            </p>
+          </div>
+
+          {!historyAvailable ? (
+            <p className="mt-5 text-sm leading-6 text-stone-600 dark:text-stone-300">Question outcomes are temporarily unavailable. Refresh the page to try again.</p>
+          ) : analyticsHistory.length === 0 ? (
+            <p className="mt-5 rounded-2xl bg-stone-50 p-5 text-sm leading-6 text-stone-600 dark:bg-stone-950/50 dark:text-stone-300">
+              No answers to display for this selection yet. Complete some quiz questions to see your breakdown by difficulty.
+            </p>
+          ) : (
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              {difficultyStats.map((stats) => (
+                <DifficultyDonut
+                  key={stats.level}
+                  title={getLevelDisplayName(stats.level)}
+                  answered={stats.answered}
+                  correct={stats.correct}
+                  failed={stats.failed}
+                />
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
@@ -394,32 +528,143 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <div className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">All quiz results</p>
-              <div className="flex gap-4">
-                <button type="button" onClick={() => downloadQuizHistoryCsv(quizHistory)} disabled={!quizHistory.length} className="text-sm font-semibold text-emerald-800 hover:text-emerald-600 disabled:opacity-40 dark:text-emerald-300">Export CSV</button>
+          <section className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80 lg:col-span-2" aria-labelledby="all-quiz-results-heading">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">Learning report</p>
+                <h2 id="all-quiz-results-heading" className="mt-2 text-xl font-bold">All quiz results</h2>
+                <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Answer-level outcomes, skill breakdowns, and completed quiz sessions.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => void handleExportPdf()}
+                  disabled={exportingPdf || (!results.length && !validQuizHistory.length)}
+                  className="inline-flex items-center justify-center rounded-full bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+                >
+                  {exportingPdf ? "Creating PDF..." : "Download PDF report"}
+                </button>
                 <Link href="/quizzes" className="text-sm font-semibold text-stone-700 hover:text-stone-950 dark:text-stone-200 dark:hover:text-white">Practice</Link>
               </div>
             </div>
-            {!resultsAvailable ? (
+
+            {pdfExportError ? <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{pdfExportError}</p> : null}
+            {!resultsAvailable && !historyAvailable ? (
               <p className="mt-5 text-sm leading-6 text-stone-600 dark:text-stone-300">Your saved results aren’t available right now. Refresh the page to try again.</p>
-            ) : results.length ? (
-              <ul className="mt-5 divide-y divide-stone-200 dark:divide-stone-700">
-                {results.map((result) => (
-                  <li key={result.id} className="flex items-center justify-between gap-4 py-4">
-                    <div>
-                      <p className="font-semibold">{getTrackDisplayName(result.track)} · {getLevelDisplayName(result.level)}</p>
-                      <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{new Date(result.completed_at).toLocaleDateString()}</p>
-                    </div>
-                    <span className="text-sm font-bold">{result.score}/{result.total_questions} ({Math.round((result.score / result.total_questions) * 100)}%)</span>
-                  </li>
-                ))}
-              </ul>
             ) : (
-              <p className="mt-5 text-sm leading-6 text-stone-600 dark:text-stone-300">You haven’t taken a quiz yet. Choose a topic to get started.</p>
+              <>
+                <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Metric label="Questions answered" value={historyAvailable ? String(validQuizHistory.length) : "—"} />
+                  <Metric label="Correct" value={historyAvailable ? String(reportCorrectAnswers) : "—"} />
+                  <Metric label="Missed" value={historyAvailable ? String(reportMissedAnswers) : "—"} />
+                  <Metric label="Accuracy" value={historyAvailable && validQuizHistory.length ? `${reportAccuracy}%` : "—"} />
+                </div>
+
+                <div className="mt-7">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">Performance by tool</h3>
+                  {historyAvailable ? (
+                    <div className="mt-3 overflow-x-auto rounded-2xl border border-stone-200 dark:border-stone-700">
+                      <table className="w-full min-w-[560px] text-left text-sm">
+                        <thead className="bg-stone-50 text-xs uppercase tracking-[0.14em] text-stone-500 dark:bg-stone-950/60 dark:text-stone-400">
+                          <tr>
+                            <th scope="col" className="px-4 py-3 font-semibold">Tool</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Answered</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Correct</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Missed</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Accuracy</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
+                          {reportByTrack.map((track) => (
+                            <tr key={track.track}>
+                              <th scope="row" className="px-4 py-3 font-semibold">{track.label}</th>
+                              <td className="px-4 py-3 text-right tabular-nums">{track.answered}</td>
+                              <td className="px-4 py-3 text-right tabular-nums text-emerald-700 dark:text-emerald-300">{track.correct}</td>
+                              <td className="px-4 py-3 text-right tabular-nums text-rose-700 dark:text-rose-300">{track.missed}</td>
+                              <td className="px-4 py-3 text-right tabular-nums">{track.accuracy === null ? "—" : `${track.accuracy}%`}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Question-level results are unavailable.</p>}
+                </div>
+
+                <div className="mt-7">
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">Completed quiz sessions</h3>
+                  {!resultsAvailable ? (
+                    <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Quiz session records are unavailable.</p>
+                  ) : results.length ? (
+                    <div className="mt-3 overflow-x-auto rounded-2xl border border-stone-200 dark:border-stone-700">
+                      <table className="w-full min-w-[600px] text-left text-sm">
+                        <thead className="bg-stone-50 text-xs uppercase tracking-[0.14em] text-stone-500 dark:bg-stone-950/60 dark:text-stone-400">
+                          <tr>
+                            <th scope="col" className="px-4 py-3 font-semibold">Date</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Tool</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Difficulty</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Score</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Accuracy</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
+                          {results.map((result) => (
+                            <tr key={result.id}>
+                              <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{new Date(result.completed_at).toLocaleDateString()}</td>
+                              <td className="px-4 py-3 font-semibold">{getTrackDisplayName(result.track)}</td>
+                              <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{getLevelDisplayName(result.level)}</td>
+                              <td className="px-4 py-3 text-right font-semibold tabular-nums">{result.score}/{result.total_questions}</td>
+                              <td className="px-4 py-3 text-right tabular-nums">{result.total_questions > 0 ? `${Math.round((result.score / result.total_questions) * 100)}%` : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">No completed quiz sessions yet.</p>
+                  )}
+                </div>
+
+                <div className="mt-7">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
+                    <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50">Question answer history</h3>
+                    {historyAvailable ? <p className="text-xs text-stone-500 dark:text-stone-400">{validQuizHistory.length} recorded answers</p> : null}
+                  </div>
+                  {!historyAvailable ? (
+                    <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Question-level results are unavailable.</p>
+                  ) : validQuizHistory.length ? (
+                    <div className="mt-3 max-h-80 overflow-auto rounded-2xl border border-stone-200 dark:border-stone-700">
+                      <table className="w-full min-w-[600px] text-left text-sm">
+                        <thead className="sticky top-0 bg-stone-50 text-xs uppercase tracking-[0.14em] text-stone-500 dark:bg-stone-950 dark:text-stone-400">
+                          <tr>
+                            <th scope="col" className="px-4 py-3 font-semibold">Date</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Tool</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Difficulty</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Question</th>
+                            <th scope="col" className="px-4 py-3 text-right font-semibold">Outcome</th>
+                            <th scope="col" className="px-4 py-3 font-semibold">Your answer</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200 dark:divide-stone-700">
+                          {[...validQuizHistory].sort((a, b) => b.completed_at.localeCompare(a.completed_at)).map((entry, index) => (
+                            <tr key={`${entry.quiz_id}-${entry.completed_at}-${index}`}>
+                              <td className="whitespace-nowrap px-4 py-3 text-stone-600 dark:text-stone-300">{new Date(entry.completed_at).toLocaleDateString()}</td>
+                              <td className="px-4 py-3 font-semibold">{getTrackDisplayName(entry.track)}</td>
+                              <td className="px-4 py-3 text-stone-600 dark:text-stone-300">{getLevelDisplayName(entry.level)}</td>
+                              <td className="max-w-md px-4 py-3 text-xs leading-5">{getQuizQuestionPrompt(entry.track, entry.level, entry.quiz_id) ?? "Question text unavailable"}</td>
+                              <td className={`px-4 py-3 text-right font-semibold ${entry.score === 1 ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`}>{entry.score === 1 ? "Correct" : "Missed"}</td>
+                              <td className="max-w-xs px-4 py-3 text-xs leading-5 text-stone-700 dark:text-stone-200">{formatChosenQuizAnswer(entry)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">You haven’t answered any quiz questions yet. Choose a topic to get started.</p>
+                  )}
+                </div>
+              </>
             )}
-          </div>
+          </section>
         </section>
 
         <section className="rounded-[28px] border border-rose-200 bg-white/75 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.04)] dark:border-rose-900/60 dark:bg-stone-900/65" aria-labelledby="reset-progress-heading">
@@ -460,6 +705,64 @@ function Metric({ label, value }: { label: string; value: string }) {
       <div className="text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">{label}</div>
       <div className="mt-2 text-3xl font-black tracking-[-0.05em]">{value}</div>
     </div>
+  );
+}
+
+function DifficultyDonut({ title, answered, correct, failed }: { title: string; answered: number; correct: number; failed: number }) {
+  const radius = 36;
+  const circumference = 2 * Math.PI * radius;
+  const correctArc = answered ? (correct / answered) * circumference : 0;
+
+  return (
+    <article className="flex items-center gap-5 rounded-[22px] border border-stone-200 bg-stone-50/80 p-4 dark:border-stone-700 dark:bg-stone-950/50">
+      <div className="relative h-24 w-24 shrink-0">
+        <svg viewBox="0 0 96 96" className="h-full w-full" role="img" aria-label={`${title}: ${correct} correct, ${failed} missed, ${answered} answered`}>
+          <circle
+            cx="48"
+            cy="48"
+            r={radius}
+            fill="none"
+            strokeWidth="10"
+            className={answered ? "stroke-rose-200 dark:stroke-rose-950" : "stroke-stone-200 dark:stroke-stone-800"}
+          />
+          {answered > 0 ? (
+            <circle
+              cx="48"
+              cy="48"
+              r={radius}
+              fill="none"
+              strokeWidth="10"
+              strokeDasharray={`${correctArc} ${circumference}`}
+              transform="rotate(-90 48 48)"
+              className="stroke-emerald-600 dark:stroke-emerald-400"
+            />
+          ) : null}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-xl font-black tracking-tight text-stone-900 dark:text-stone-50">{answered}</span>
+          <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-stone-500 dark:text-stone-400">answered</span>
+        </div>
+      </div>
+      <div className="min-w-0">
+        <h3 className="font-bold text-stone-900 dark:text-stone-50">{title}</h3>
+        <div className="mt-3 space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2 text-stone-600 dark:text-stone-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
+              Correct
+            </span>
+            <span className="font-bold tabular-nums">{correct}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-2 text-stone-600 dark:text-stone-300">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-300 dark:bg-rose-800" aria-hidden="true" />
+              Missed
+            </span>
+            <span className="font-bold tabular-nums">{failed}</span>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 

@@ -423,6 +423,10 @@ export function getTrackLevelQuestions(track: string, level: string) {
   return quizBank[parsedTrack.data][parsedLevel.data];
 }
 
+export function getQuizQuestionPrompt(track: string, level: string, questionId: string) {
+  return getTrackLevelQuestions(track, level).find((question) => question.id === questionId)?.prompt ?? null;
+}
+
 export function getTrackDisplayName(track: string) {
   const parsedTrack = trackSchema.safeParse(track);
   if (!parsedTrack.success) return "Unknown track";
