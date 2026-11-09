@@ -2,7 +2,8 @@ import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { RoadmapSwimlanes } from "@/components/roadmap-swimlanes";
-import { levelDetails, trackDetails, quizBankParsed } from "@/lib/content";
+import { WorkspaceInsights } from "@/components/workspace-insights";
+import { trackDetails, quizBankParsed } from "@/lib/content";
 
 const tracks = Object.entries(trackDetails) as Array<
   [keyof typeof trackDetails, (typeof trackDetails)[keyof typeof trackDetails]]
@@ -81,57 +82,8 @@ export default function AppHome() {
             </div>
 
             <div className="relative">
-              <div className="absolute inset-x-10 -top-6 h-24 rounded-full bg-stone-200/60 blur-3xl dark:bg-stone-700/40" />
-              <div className="glass-card relative overflow-hidden p-5">
-                <div className="flex items-center justify-between border-b border-stone-200 pb-4 dark:border-stone-700">
-                  <div>
-                    <p className="section-kicker">Workspace</p>
-                    <h2 className="mt-2 text-2xl font-black tracking-[-0.05em] text-stone-900 dark:text-stone-50">Analytics growth</h2>
-                  </div>
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300">
-                    +18.4%
-                  </span>
-                </div>
-
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-[22px] border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-900/80">
-                    <div className="text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">SQL score</div>
-                    <div className="mt-3 text-3xl font-black tracking-[-0.05em] text-stone-900 dark:text-stone-50">92%</div>
-                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800">
-                      <div className="h-full w-[92%] rounded-full bg-stone-900 dark:bg-stone-100" />
-                    </div>
-                  </div>
-                  <div className="rounded-[22px] border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-900/80">
-                    <div className="text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">Streak</div>
-                    <div className="mt-3 text-3xl font-black tracking-[-0.05em] text-stone-900 dark:text-stone-50">12d</div>
-                    <div className="mt-4 inline-flex rounded-full bg-stone-200 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                      consistency
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-5 rounded-[22px] border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-900/80">
-                  <div className="mb-3 flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">Practice trend</p>
-                    <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Last 7 days</p>
-                  </div>
-                  <div className="grid-fade flex h-28 items-end gap-2 rounded-[16px] border border-stone-200 bg-white/60 p-3 dark:border-stone-800 dark:bg-stone-950/50">
-                    {[34, 48, 42, 62, 78, 88, 92].map((point, index) => (
-                      <div key={index} className="flex-1 rounded-t-2xl bg-stone-900 dark:bg-stone-100" style={{ height: `${point}%` }} />
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-3 rounded-[22px] border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-900/80">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">Next up</span>
-                    <span className="text-xs font-medium text-stone-500 dark:text-stone-400">15 min</span>
-                  </div>
-                  <div className="rounded-2xl bg-white px-3 py-2 text-sm font-medium text-stone-700 shadow-sm dark:bg-stone-950 dark:text-stone-200">
-                    SQL JOINs — combine data from two tables
-                  </div>
-                </div>
-              </div>
+              <div className="absolute inset-x-10 -top-6 h-24 rounded-full bg-emerald-200/50 blur-3xl dark:bg-emerald-700/20" />
+              <WorkspaceInsights />
             </div>
           </div>
         </section>
