@@ -41,7 +41,14 @@ export async function getUserProgress(track?: Track) {
   return (data ?? []) as UserProgress[];
 }
 
-export async function recordQuestionAnswer(track: Track, tier: Level, questionId: string, score: number, tierQuestionCount: number) {
+export async function recordQuestionAnswer(
+  track: Track,
+  tier: Level,
+  questionId: string,
+  score: number,
+  tierQuestionCount: number,
+  chosenAnswer: string | string[],
+) {
   if (!supabase) return null;
   const response = await postAccountProgress({
     action: "record-question-answer",
@@ -50,6 +57,7 @@ export async function recordQuestionAnswer(track: Track, tier: Level, questionId
     questionId,
     score,
     tierQuestionCount,
+    chosenAnswer,
   });
   return response && "result" in response ? response.result : null;
 }
@@ -58,7 +66,7 @@ export async function getQuizHistory(track?: Track) {
   if (!supabase) return [] as QuizHistoryRecord[];
   let query = supabase
     .from("user_quiz_history")
-    .select("quiz_id, track, tier, score, completed_at")
+    .select("quiz_id, track, tier, score, chosen_answer, completed_at")
     .order("completed_at", { ascending: false });
   if (track) query = query.eq("track", track);
   const { data, error } = await query;
@@ -68,6 +76,7 @@ export async function getQuizHistory(track?: Track) {
     track: entry.track as Track,
     level: entry.tier as Level,
     score: entry.score,
+    chosen_answer: entry.chosen_answer as string | string[] | undefined,
     completed_at: entry.completed_at,
   }));
 }

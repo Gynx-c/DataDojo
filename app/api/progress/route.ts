@@ -14,6 +14,10 @@ const writeSchema = z.discriminatedUnion("action", [
     tier: levelSchema,
     questionId: z.string().min(1).max(100),
     score: z.number().int().min(0).max(1),
+    chosenAnswer: z.union([
+      z.string().max(2000),
+      z.array(z.string().max(500)).max(20),
+    ]),
     tierQuestionCount: z.literal(12),
   }).strict(),
   z.object({
@@ -128,6 +132,7 @@ export async function POST(request: Request) {
           p_quiz_id: payload.data.questionId,
           p_score: payload.data.score,
           p_tier_question_count: 12,
+          p_chosen_answer: payload.data.chosenAnswer,
         });
         if (error) throw error;
         result = Array.isArray(data) ? data[0] : data;

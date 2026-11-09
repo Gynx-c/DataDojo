@@ -5,9 +5,13 @@ create table if not exists public.user_quiz_history (
   track text not null check (track in ('sql', 'excel', 'powerbi', 'python', 'statistics', 'data-cleaning')),
   tier text not null check (tier in ('beginner', 'intermediate', 'pro')),
   score smallint not null check (score in (0, 1)),
+  chosen_answer jsonb,
   completed_at timestamptz not null default now(),
   constraint user_quiz_history_unique_question unique (user_id, quiz_id)
 );
+
+alter table public.user_quiz_history
+  add column if not exists chosen_answer jsonb;
 
 create index if not exists user_quiz_history_user_track_tier_idx
   on public.user_quiz_history (user_id, track, tier, quiz_id);
@@ -163,13 +167,15 @@ as $$
 $$;
 
 drop function if exists public.record_quiz_answer(text, text, text, smallint, integer);
+drop function if exists public.record_quiz_answer(uuid, text, text, text, smallint, integer);
 create or replace function public.record_quiz_answer(
   p_user_id uuid,
   p_track text,
   p_tier text,
   p_quiz_id text,
   p_score smallint,
-  p_tier_question_count integer
+  p_tier_question_count integer,
+  p_chosen_answer jsonb
 )
 returns table(current_tier text, quizzes_completed integer, average_score numeric, inserted boolean)
 language plpgsql
@@ -202,6 +208,11 @@ begin
   then
     raise exception 'Invalid quiz answer payload.';
   end if;
+  if p_chosen_answer is null
+    or jsonb_typeof(p_chosen_answer) not in ('string', 'array')
+  then
+    raise exception 'Invalid chosen quiz answer.';
+  end if;
   if p_quiz_id !~ (
     '^'
     || case p_track when 'statistics' then 'stats' when 'data-cleaning' then 'clean' else p_track end
@@ -223,8 +234,8 @@ begin
   where progress.user_id = active_user and progress.track = p_track
   for update;
 
-  insert into public.user_quiz_history (user_id, quiz_id, track, tier, score)
-  values (active_user, p_quiz_id, p_track, p_tier, p_score)
+  insert into public.user_quiz_history (user_id, quiz_id, track, tier, score, chosen_answer)
+  values (active_user, p_quiz_id, p_track, p_tier, p_score, p_chosen_answer)
   on conflict (user_id, quiz_id) do nothing;
   get diagnostics inserted_count = row_count;
 
@@ -330,8 +341,8 @@ $$;
 
 revoke all on function public.get_unseen_quiz_ids(text, text, text[]) from public;
 grant execute on function public.get_unseen_quiz_ids(text, text, text[]) to authenticated;
-revoke all on function public.record_quiz_answer(uuid, text, text, text, smallint, integer) from public, anon, authenticated;
-grant execute on function public.record_quiz_answer(uuid, text, text, text, smallint, integer) to service_role;
+revoke all on function public.record_quiz_answer(uuid, text, text, text, smallint, integer, jsonb) from public, anon, authenticated;
+grant execute on function public.record_quiz_answer(uuid, text, text, text, smallint, integer, jsonb) to service_role;
 revoke all on function public.reset_quiz_progress(uuid, text) from public, anon, authenticated;
 grant execute on function public.reset_quiz_progress(uuid, text) to service_role;
 revoke all on function public.get_missed_quiz_ids(text, text) from public;

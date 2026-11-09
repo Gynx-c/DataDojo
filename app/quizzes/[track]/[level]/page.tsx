@@ -179,11 +179,12 @@ export default function QuizLevelPage() {
         track,
         level,
         score: isCorrect ? 1 : 0,
+        chosen_answer: answer,
         completed_at: new Date().toISOString(),
       } as const;
       if (signedIn) {
         try {
-          await recordQuestionAnswer(track, level, question.id, historyEntry.score, questions.length);
+          await recordQuestionAnswer(track, level, question.id, historyEntry.score, questions.length, answer);
         } catch (error) {
           recordLocalQuizAnswer(historyEntry);
           setSaveMessage(error instanceof Error ? `Your progress was saved in this browser. ${error.message}` : "Your progress was saved in this browser because we couldn’t reach your account.");
