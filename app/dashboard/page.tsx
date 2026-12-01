@@ -1,14 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
 import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
+<<<<<<< HEAD
 import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, QuizResult, signOut } from "@/lib/supabase";
 import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
 import { getPreservedBadgeIds, getQuizHistory, getUserProgress } from "@/lib/progressive-quiz-service";
+=======
+import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, ProfileRecord, QuizResult, saveAccountProfile, signOut } from "@/lib/supabase";
+import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
+import { getPreservedBadgeIds, getQuizHistory, getUserProgress, hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
+>>>>>>> main
 
 export default function DashboardPage() {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getProfile>>>(null);
@@ -236,7 +243,7 @@ export default function DashboardPage() {
         <header className="flex flex-col gap-4 rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-stone-200 dark:ring-stone-700" />
+              <Image src={profile.avatar_url} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full object-cover ring-2 ring-stone-200 dark:ring-stone-700" />
             ) : (
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-200 text-xl font-bold dark:bg-stone-700">{profile.full_name.slice(0, 1).toUpperCase()}</div>
             )}
@@ -247,10 +254,13 @@ export default function DashboardPage() {
             </div>
           </div>
           <div className="flex gap-3">
+            {!isGuestMode() ? <Link href="/settings" className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-500 dark:border-stone-700 dark:text-stone-200">Account settings</Link> : null}
             <BackButton label="Back" className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-500 dark:border-stone-700 dark:text-stone-200" />
             <button onClick={() => void handleSignOut()} className="rounded-full bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900">Sign out</button>
           </div>
         </header>
+
+        {!isGuestMode() ? <ProfileDetailsEditor profile={profile} onSaved={setProfile} /> : null}
 
         {error ? (
           <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" role="status">
@@ -644,6 +654,36 @@ export default function DashboardPage() {
           </section>
         </section>
 
+<<<<<<< HEAD
+=======
+        <section className="rounded-[28px] border border-rose-200 bg-white/75 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.04)] dark:border-rose-900/60 dark:bg-stone-900/65" aria-labelledby="reset-progress-heading">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-300">Progress management</p>
+              <h2 id="reset-progress-heading" className="mt-2 text-xl font-bold">Reset quiz progress</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">This permanently deletes the selected quiz answers, saved sessions, and level unlocks. Your achievements and challenge records will stay.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <select aria-label="Choose progress to reset" value={resetScope} onChange={(event) => setResetScope(event.target.value as "all" | Track)} className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-950">
+                <option value="all">Everything</option>
+                {Object.entries(trackDetails).map(([track, details]) => <option key={track} value={track}>{details.label}</option>)}
+              </select>
+              <button type="button" onClick={() => { setResetPromptOpen(true); setResetConfirmation(""); setResetMessage(""); }} className="rounded-md border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-200 dark:hover:bg-rose-950/40">Reset progress</button>
+            </div>
+          </div>
+          {resetPromptOpen ? (
+            <div className="mt-5 border-t border-rose-200 pt-5 dark:border-rose-900/60">
+              <p className="text-sm font-semibold">Type RESET to confirm you want to delete {resetScope === "all" ? "all quiz progress" : `${trackDetails[resetScope].label} progress`}.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} aria-label="Type RESET to confirm" className="rounded-md border border-stone-300 px-3 py-2 text-sm uppercase dark:border-stone-700 dark:bg-stone-950" autoComplete="off" />
+                <button type="button" onClick={() => void handleResetProgress()} disabled={resetConfirmation !== "RESET" || resetting} className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{resetting ? "Resetting..." : "Confirm reset"}</button>
+                <button type="button" onClick={() => { setResetPromptOpen(false); setResetConfirmation(""); }} className="rounded-md border border-stone-300 px-4 py-2 text-sm font-semibold dark:border-stone-700">Cancel</button>
+              </div>
+              {resetMessage ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{resetMessage}</p> : null}
+            </div>
+          ) : null}
+        </section>
+>>>>>>> main
       </div>
     </main>
   );
@@ -655,6 +695,140 @@ function Metric({ label, value }: { label: string; value: string }) {
       <div className="text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">{label}</div>
       <div className="mt-2 text-3xl font-black tracking-[-0.05em]">{value}</div>
     </div>
+  );
+}
+
+function ProfileDetailsEditor({ profile, onSaved }: { profile: ProfileRecord; onSaved: (profile: ProfileRecord) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [bio, setBio] = useState(profile.bio);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [removeAvatar, setRemoveAvatar] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreview("");
+      return;
+    }
+    const previewUrl = URL.createObjectURL(avatarFile);
+    setAvatarPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [avatarFile]);
+
+  const handleAvatarChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Profile pictures must be 5 MB or smaller.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setAvatarFile(file);
+    setRemoveAvatar(false);
+  };
+
+  const handleSave = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await saveAccountProfile({
+        full_name: profile.full_name,
+        bio,
+        avatar_url: removeAvatar ? "" : profile.avatar_url,
+      }, avatarFile ?? undefined);
+      onSaved(result.profile);
+      setAvatarFile(null);
+      setRemoveAvatar(false);
+      setEditing(false);
+      setNotice(result.warning || "Your profile details have been saved.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "We couldn’t save your profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const visibleAvatar = avatarPreview || (!removeAvatar ? profile.avatar_url : "");
+
+  return (
+    <section className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold">Profile details</h2>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Edit your profile picture and bio here.</p>
+        </div>
+        {!editing ? (
+          <button
+            type="button"
+            onClick={() => {
+              setBio(profile.bio);
+              setError("");
+              setNotice("");
+              setEditing(true);
+            }}
+            className="rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-500 dark:border-stone-700 dark:text-stone-200"
+          >
+            Edit profile
+          </button>
+        ) : null}
+      </div>
+
+      {notice ? <p className="mt-4 text-sm text-emerald-800 dark:text-emerald-300" role="status">{notice}</p> : null}
+      {editing ? (
+        <form onSubmit={handleSave} className="mt-5 border-t border-stone-200 pt-5 dark:border-stone-700">
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+            {visibleAvatar ? (
+              <Image src={visibleAvatar} alt="Profile picture preview" width={80} height={80} unoptimized className="h-20 w-20 rounded-full object-cover ring-2 ring-stone-200 dark:ring-stone-700" />
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-stone-200 text-2xl font-bold text-stone-700 dark:bg-stone-700 dark:text-stone-100">{profile.full_name.slice(0, 1).toUpperCase()}</div>
+            )}
+            <div>
+              <label htmlFor="profile-avatar-file" className="inline-flex cursor-pointer rounded-full border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-700 transition hover:border-stone-500 dark:border-stone-700 dark:text-stone-200">
+                {avatarFile || profile.avatar_url ? "Change picture" : "Add a picture"}
+              </label>
+              <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} className="sr-only" />
+              <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">JPG, PNG, or WebP. Maximum 5 MB.</p>
+              {profile.avatar_url || avatarFile ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAvatarFile(null);
+                    setRemoveAvatar(true);
+                    setError("");
+                    setNotice("");
+                  }}
+                  className="mt-2 text-xs font-semibold text-rose-700 hover:text-rose-900 dark:text-rose-300 dark:hover:text-rose-200"
+                >
+                  Remove picture
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <label className="block text-sm font-semibold text-stone-700 dark:text-stone-200" htmlFor="profile-bio">
+            About you
+            <textarea id="profile-bio" maxLength={500} rows={4} value={bio} onChange={(event) => setBio(event.target.value)} className="mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-50 dark:focus:border-emerald-400 dark:focus:ring-emerald-950" placeholder="Share a little about your learning goals." />
+            <span className="mt-1 block text-right text-xs font-normal text-stone-500 dark:text-stone-400">{bio.length}/500</span>
+          </label>
+          {error ? <p className="mt-4 text-sm text-rose-700 dark:text-rose-300" role="alert">{error}</p> : null}
+          <div className="mt-5 flex justify-end gap-3">
+            <button type="button" onClick={() => { setEditing(false); setAvatarFile(null); setRemoveAvatar(false); setError(""); }} className="rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200">Cancel</button>
+            <button type="submit" disabled={saving} className="rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white">{saving ? "Saving profile…" : "Save profile"}</button>
+          </div>
+        </form>
+      ) : null}
+    </section>
   );
 }
 
