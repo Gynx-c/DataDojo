@@ -181,6 +181,123 @@ export async function getProfile(user?: User) {
   return mapProfile(activeUser, data);
 }
 
+function getStoredAvatarPath(avatarUrl: string, userId: string) {
+  const publicAvatarPathPrefix = "/storage/v1/object/public/avatars/";
+
+  try {
+    const pathname = new URL(avatarUrl).pathname;
+    if (!pathname.startsWith(publicAvatarPathPrefix)) return null;
+    const path = decodeURIComponent(pathname.slice(publicAvatarPathPrefix.length));
+    return path.startsWith(`${userId}/`) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveAccountProfile(
+  profile: Pick<ProfileRecord, "full_name" | "bio" | "avatar_url">,
+  avatarFile?: File,
+) {
+  const client = requireSupabase();
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  const user = userData.user;
+  if (!user?.email) throw new Error("Sign in to update your account settings.");
+
+  const fullName = profile.full_name.trim();
+  const bio = profile.bio.trim();
+  if (!fullName || fullName.length > 100) {
+    throw new Error("Your name must be between 1 and 100 characters.");
+  }
+  if (bio.length > 500) throw new Error("Your bio must be 500 characters or fewer.");
+
+  let avatarUrl = profile.avatar_url;
+  let uploadedPath: string | null = null;
+  if (avatarFile) {
+    const extensions: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+    const extension = extensions[avatarFile.type];
+    if (!extension) throw new Error("Choose a JPG, PNG, or WebP image.");
+    if (avatarFile.size > 5 * 1024 * 1024) throw new Error("Profile pictures must be 5 MB or smaller.");
+
+    uploadedPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await client.storage
+      .from("avatars")
+      .upload(uploadedPath, avatarFile, { contentType: avatarFile.type, cacheControl: "3600" });
+    if (uploadError) throw uploadError;
+    avatarUrl = client.storage.from("avatars").getPublicUrl(uploadedPath).data.publicUrl;
+  }
+
+  const { error: profileError } = await client.from("profiles").upsert({
+    id: user.id,
+    email: user.email,
+    full_name: fullName,
+    bio,
+    avatar_url: avatarUrl,
+  }, { onConflict: "id" });
+
+  if (profileError) {
+    if (uploadedPath) {
+      const { error: cleanupError } = await client.storage.from("avatars").remove([uploadedPath]);
+      if (cleanupError) {
+        throw new Error(`${profileError.message} The uploaded picture could not be cleaned up; please contact support.`);
+      }
+    }
+    throw profileError;
+  }
+
+  const warnings: string[] = [];
+  const { error: metadataError } = await client.auth.updateUser({
+    data: { full_name: fullName, bio, avatar_url: avatarUrl },
+  });
+  if (metadataError) warnings.push("Your profile was saved, but account metadata could not be synchronized.");
+
+  const previousAvatarPath = getStoredAvatarPath(profile.avatar_url, user.id);
+  if (previousAvatarPath && previousAvatarPath !== uploadedPath && previousAvatarPath !== getStoredAvatarPath(avatarUrl, user.id)) {
+    const { error: removeError } = await client.storage.from("avatars").remove([previousAvatarPath]);
+    if (removeError) warnings.push("Your profile was saved, but the previous picture could not be removed.");
+  }
+
+  return {
+    profile: mapProfile(user, {
+      id: user.id,
+      email: user.email,
+      full_name: fullName,
+      bio,
+      avatar_url: avatarUrl,
+      created_at: user.created_at,
+    }),
+    warning: warnings.join(" "),
+  };
+}
+
+export async function requestAccountEmailChange(email: string) {
+  const client = requireSupabase();
+  const nextEmail = email.trim();
+  if (!nextEmail) throw new Error("Enter an email address.");
+  const { error } = await client.auth.updateUser({ email: nextEmail });
+  if (error) throw error;
+}
+
+export async function changeAccountPassword(currentPassword: string, newPassword: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  if (!data.user?.email) throw new Error("Sign in to update your password.");
+
+  const { error: verificationError } = await client.auth.signInWithPassword({
+    email: data.user.email,
+    password: currentPassword,
+  });
+  if (verificationError) throw new Error("Your current password is incorrect.");
+
+  const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+  if (updateError) throw updateError;
+}
+
 export async function getQuizResults() {
   const client = requireSupabase();
   const { data, error } = await client
