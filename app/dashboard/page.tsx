@@ -7,9 +7,15 @@ import { BackButton } from "@/components/back-button";
 import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
+<<<<<<< HEAD
+import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, QuizResult, signOut } from "@/lib/supabase";
+import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
+import { getPreservedBadgeIds, getQuizHistory, getUserProgress } from "@/lib/progressive-quiz-service";
+=======
 import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, ProfileRecord, QuizResult, saveAccountProfile, signOut } from "@/lib/supabase";
 import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
 import { getPreservedBadgeIds, getQuizHistory, getUserProgress, hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
+>>>>>>> main
 
 export default function DashboardPage() {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getProfile>>>(null);
@@ -23,11 +29,6 @@ export default function DashboardPage() {
   const [historyAvailable, setHistoryAvailable] = useState(true);
   const [progressAvailable, setProgressAvailable] = useState(true);
   const [analyticsTrack, setAnalyticsTrack] = useState<"all" | Track>("all");
-  const [resetScope, setResetScope] = useState<"all" | Track>("all");
-  const [resetConfirmation, setResetConfirmation] = useState("");
-  const [resetPromptOpen, setResetPromptOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [resetMessage, setResetMessage] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfExportError, setPdfExportError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -193,24 +194,6 @@ export default function DashboardPage() {
       setPdfExportError(exportError instanceof Error ? exportError.message : "We couldn’t create your PDF report. Please try again.");
     } finally {
       setExportingPdf(false);
-    }
-  };
-
-  const handleResetProgress = async () => {
-    if (resetConfirmation !== "RESET") return;
-    setResetting(true);
-    setResetMessage("");
-    try {
-      const signedIn = await hasSignedInUser();
-      if (signedIn) {
-        await resetQuizProgress(resetScope === "all" ? undefined : resetScope);
-      } else {
-        resetLocalQuizProgress(resetScope === "all" ? undefined : resetScope);
-      }
-      window.location.reload();
-    } catch (resetError) {
-      setResetMessage(resetError instanceof Error ? resetError.message : "We couldn’t reset your quiz progress. Please try again.");
-      setResetting(false);
     }
   };
 
@@ -671,6 +654,8 @@ export default function DashboardPage() {
           </section>
         </section>
 
+<<<<<<< HEAD
+=======
         <section className="rounded-[28px] border border-rose-200 bg-white/75 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.04)] dark:border-rose-900/60 dark:bg-stone-900/65" aria-labelledby="reset-progress-heading">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -698,6 +683,7 @@ export default function DashboardPage() {
             </div>
           ) : null}
         </section>
+>>>>>>> main
       </div>
     </main>
   );

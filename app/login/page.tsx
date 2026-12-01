@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { getGuestProfile, setGuestMode } from "@/lib/guest";
+import { setGuestMode } from "@/lib/guest";
+import { savePendingSignupEmail } from "@/lib/pending-signup-confirmation";
 import { isSupabaseConfigured, resendSignupConfirmation, signInToAccount } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -17,6 +18,7 @@ export default function LoginPage() {
 
     try {
       await signInToAccount(email, password);
+      setGuestMode(false);
       setStatus("success");
       setMessage("You’re signed in.");
       window.location.href = "/";
@@ -25,7 +27,12 @@ export default function LoginPage() {
       const errorMessage = error instanceof Error ? error.message : "We couldn’t sign you in.";
       const normalizedError = errorMessage.toLowerCase();
       if (normalizedError.includes("email not confirmed")) {
-        setMessage("Your email is still unconfirmed. Resend the confirmation email below, or ask your site administrator to confirm it.");
+        try {
+          savePendingSignupEmail(email);
+          setMessage("Your email is still unconfirmed. A pending verification is now listed in Account settings. Resend the confirmation email below, or ask your site administrator to confirm it.");
+        } catch {
+          setMessage("Your email is still unconfirmed. Resend the confirmation email below, or ask your site administrator to confirm it. This browser couldn’t save the pending status.");
+        }
       } else if (normalizedError.includes("invalid login credentials")) {
         setMessage("That email and password don’t match. Check them and try again.");
       } else if (normalizedError.includes("failed to fetch") || normalizedError.includes("network") || normalizedError.includes("quic")) {
@@ -132,6 +139,9 @@ export default function LoginPage() {
               <p className="text-xs leading-5 text-stone-500 dark:text-stone-400">
                 If you manage this site, ask its administrator to check that your email is confirmed.
               </p>
+              <Link href="/settings#confirmations-heading" className="block text-center text-sm font-semibold text-emerald-800 underline underline-offset-2 dark:text-emerald-300">
+                View pending confirmations
+              </Link>
             </div>
           ) : null}
 
