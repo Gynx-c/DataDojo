@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { setGuestMode } from "@/lib/guest";
+import { clearPendingEmailChange, clearPendingSignupEmail, getPendingEmailChange } from "@/lib/pending-signup-confirmation";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 export default function AuthCallbackPage() {
@@ -27,10 +29,26 @@ export default function AuthCallbackPage() {
       }
 
       if (data.session) {
+        try {
+          clearPendingSignupEmail();
+          const pendingEmailChange = getPendingEmailChange();
+          if (pendingEmailChange?.toLowerCase() === data.session.user.email?.toLowerCase()) {
+            clearPendingEmailChange();
+          }
+        } catch {
+          setMessage("Your email was confirmed, but this browser couldn’t clear its saved pending status.");
+        }
+        setGuestMode(false);
         router.replace("/");
         return;
       }
 
+      try {
+        clearPendingSignupEmail();
+      } catch {
+        setMessage("Your email was confirmed, but this browser couldn’t clear its saved pending status.");
+        return;
+      }
       setMessage("Email confirmed. You can now sign in to DataDojo.");
     };
 

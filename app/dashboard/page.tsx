@@ -7,8 +7,8 @@ import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackD
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
 import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, QuizResult, signOut } from "@/lib/supabase";
-import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
-import { getPreservedBadgeIds, getQuizHistory, getUserProgress, hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
+import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
+import { getPreservedBadgeIds, getQuizHistory, getUserProgress } from "@/lib/progressive-quiz-service";
 
 export default function DashboardPage() {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getProfile>>>(null);
@@ -22,11 +22,6 @@ export default function DashboardPage() {
   const [historyAvailable, setHistoryAvailable] = useState(true);
   const [progressAvailable, setProgressAvailable] = useState(true);
   const [analyticsTrack, setAnalyticsTrack] = useState<"all" | Track>("all");
-  const [resetScope, setResetScope] = useState<"all" | Track>("all");
-  const [resetConfirmation, setResetConfirmation] = useState("");
-  const [resetPromptOpen, setResetPromptOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [resetMessage, setResetMessage] = useState("");
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfExportError, setPdfExportError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -192,24 +187,6 @@ export default function DashboardPage() {
       setPdfExportError(exportError instanceof Error ? exportError.message : "We couldn’t create your PDF report. Please try again.");
     } finally {
       setExportingPdf(false);
-    }
-  };
-
-  const handleResetProgress = async () => {
-    if (resetConfirmation !== "RESET") return;
-    setResetting(true);
-    setResetMessage("");
-    try {
-      const signedIn = await hasSignedInUser();
-      if (signedIn) {
-        await resetQuizProgress(resetScope === "all" ? undefined : resetScope);
-      } else {
-        resetLocalQuizProgress(resetScope === "all" ? undefined : resetScope);
-      }
-      window.location.reload();
-    } catch (resetError) {
-      setResetMessage(resetError instanceof Error ? resetError.message : "We couldn’t reset your quiz progress. Please try again.");
-      setResetting(false);
     }
   };
 
@@ -667,33 +644,6 @@ export default function DashboardPage() {
           </section>
         </section>
 
-        <section className="rounded-[28px] border border-rose-200 bg-white/75 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.04)] dark:border-rose-900/60 dark:bg-stone-900/65" aria-labelledby="reset-progress-heading">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-300">Account settings</p>
-              <h2 id="reset-progress-heading" className="mt-2 text-xl font-bold">Reset quiz progress</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">This permanently deletes the selected quiz answers, saved sessions, and level unlocks. Your achievements and challenge records will stay.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <select aria-label="Choose progress to reset" value={resetScope} onChange={(event) => setResetScope(event.target.value as "all" | Track)} className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-950">
-                <option value="all">Everything</option>
-                {Object.entries(trackDetails).map(([track, details]) => <option key={track} value={track}>{details.label}</option>)}
-              </select>
-              <button type="button" onClick={() => { setResetPromptOpen(true); setResetConfirmation(""); setResetMessage(""); }} className="rounded-md border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-200 dark:hover:bg-rose-950/40">Reset progress</button>
-            </div>
-          </div>
-          {resetPromptOpen ? (
-            <div className="mt-5 border-t border-rose-200 pt-5 dark:border-rose-900/60">
-              <p className="text-sm font-semibold">Type RESET to confirm you want to delete {resetScope === "all" ? "all quiz progress" : `${trackDetails[resetScope].label} progress`}.</p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} aria-label="Type RESET to confirm" className="rounded-md border border-stone-300 px-3 py-2 text-sm uppercase dark:border-stone-700 dark:bg-stone-950" autoComplete="off" />
-                <button type="button" onClick={() => void handleResetProgress()} disabled={resetConfirmation !== "RESET" || resetting} className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{resetting ? "Resetting..." : "Confirm reset"}</button>
-                <button type="button" onClick={() => { setResetPromptOpen(false); setResetConfirmation(""); }} className="rounded-md border border-stone-300 px-4 py-2 text-sm font-semibold dark:border-stone-700">Cancel</button>
-              </div>
-              {resetMessage ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{resetMessage}</p> : null}
-            </div>
-          ) : null}
-        </section>
       </div>
     </main>
   );

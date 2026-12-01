@@ -181,6 +181,64 @@ export async function getProfile(user?: User) {
   return mapProfile(activeUser, data);
 }
 
+export async function saveAccountName(fullName: string) {
+  const client = requireSupabase();
+  const name = fullName.trim();
+  if (!name || name.length > 100) {
+    throw new Error("Your name must be between 1 and 100 characters.");
+  }
+
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  const user = userData.user;
+  if (!user?.email) throw new Error("Sign in to update your account information.");
+
+  const { error: profileError } = await client.from("profiles").upsert({
+    id: user.id,
+    email: user.email,
+    full_name: name,
+  }, { onConflict: "id" });
+  if (profileError) throw profileError;
+
+  const { error: metadataError } = await client.auth.updateUser({ data: { full_name: name } });
+  return {
+    profile: mapProfile(user, {
+      id: user.id,
+      email: user.email,
+      full_name: name,
+      created_at: user.created_at,
+    }),
+    warning: metadataError ? "Your account name was saved, but account metadata could not be synchronized." : "",
+  };
+}
+
+export async function requestAccountEmailChange(email: string) {
+  const client = requireSupabase();
+  const nextEmail = email.trim();
+  if (!nextEmail) throw new Error("Enter an email address.");
+  const { error } = await client.auth.updateUser(
+    { email: nextEmail },
+    { emailRedirectTo: getAuthCallbackUrl() },
+  );
+  if (error) throw error;
+}
+
+export async function changeAccountPassword(currentPassword: string, newPassword: string) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.getUser();
+  if (error) throw error;
+  if (!data.user?.email) throw new Error("Sign in to update your password.");
+
+  const { error: verificationError } = await client.auth.signInWithPassword({
+    email: data.user.email,
+    password: currentPassword,
+  });
+  if (verificationError) throw new Error("Your current password is incorrect.");
+
+  const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+  if (updateError) throw updateError;
+}
+
 export async function getQuizResults() {
   const client = requireSupabase();
   const { data, error } = await client

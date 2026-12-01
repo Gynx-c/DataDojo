@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useState } from "react";
 import { setGuestMode } from "@/lib/guest";
+import { savePendingSignupEmail } from "@/lib/pending-signup-confirmation";
 import { createAccount, getAuthCallbackUrl, isSupabaseConfigured, resendSignupConfirmation } from "@/lib/supabase";
 
 export default function SignUpPage() {
@@ -43,9 +44,20 @@ export default function SignUpPage() {
 
       setStatus("success");
       setPendingEmail(result.needsEmailConfirmation ? email : "");
+      if (!result.needsEmailConfirmation) setGuestMode(false);
+      let confirmationStorageFailed = false;
+      if (result.needsEmailConfirmation) {
+        try {
+          savePendingSignupEmail(email);
+        } catch {
+          confirmationStorageFailed = true;
+        }
+      }
       setMessage(
         result.needsEmailConfirmation
-          ? `Your account was created. Check ${email} for a confirmation email. If you don’t see it, check your spam folder or resend it below.`
+          ? confirmationStorageFailed
+            ? `Your account was created and email verification is pending, but this browser couldn’t save the pending status. Check ${email} for the confirmation link.`
+            : `Your account was created. Check ${email} for a confirmation email. If you don’t see it, check your spam folder or resend it below.`
           : "Your account was created. You can now sign in.",
       );
       setPassword("");
@@ -198,14 +210,19 @@ export default function SignUpPage() {
               ) : null}
 
               {pendingEmail ? (
-                <button
-                  type="button"
-                  onClick={() => void handleResendConfirmation()}
-                  disabled={resending}
-                  className="w-full rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 transition hover:border-stone-500 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200"
-                >
-                  {resending ? "Sending confirmation..." : "Resend confirmation email"}
-                </button>
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleResendConfirmation()}
+                    disabled={resending}
+                    className="w-full rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 transition hover:border-stone-500 disabled:opacity-50 dark:border-stone-700 dark:text-stone-200"
+                  >
+                    {resending ? "Sending confirmation..." : "Resend confirmation email"}
+                  </button>
+                  <Link href="/settings" className="block text-center text-sm font-semibold text-emerald-800 underline underline-offset-2 dark:text-emerald-300">
+                    View pending confirmations
+                  </Link>
+                </div>
               ) : null}
 
               {!isSupabaseConfigured() ? (
