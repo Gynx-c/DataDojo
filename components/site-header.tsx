@@ -74,7 +74,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
   const menuNavigation = variant === "public"
     ? []
     : isLoggedIn
-      ? [...navigation, { href: "/dashboard", label: "Profile" }]
+      ? [...navigation, { href: "/dashboard", label: "Profile" }, { href: "/settings", label: "Account settings" }]
       : navigation;
 
   return (
