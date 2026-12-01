@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getGuestProfile, isGuestMode, setGuestMode } from "@/lib/guest";
+import { isGuestMode, setGuestMode } from "@/lib/guest";
 import { signOut, supabase } from "@/lib/supabase";
 
 const navigation = [

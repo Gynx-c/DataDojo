@@ -260,7 +260,7 @@ export default function DashboardPage() {
         <header className="flex flex-col gap-4 rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-stone-200 dark:ring-stone-700" />
+              <Image src={profile.avatar_url} alt="" width={56} height={56} unoptimized className="h-14 w-14 rounded-full object-cover ring-2 ring-stone-200 dark:ring-stone-700" />
             ) : (
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-stone-200 text-xl font-bold dark:bg-stone-700">{profile.full_name.slice(0, 1).toUpperCase()}</div>
             )}
