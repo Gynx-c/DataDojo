@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { StreakCalendar } from "@/components/streak-calendar";
 import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
@@ -143,7 +144,6 @@ export default function DashboardPage() {
   });
   const weeklyQuestionCount = weeklyActivity.reduce((sum, day) => sum + day.count, 0);
   const activeDaysThisWeek = weeklyActivity.filter((day) => day.count > 0).length;
-  const maxDailyActivity = Math.max(1, ...weeklyActivity.map((day) => day.count));
   const analyticsLatestEntry = analyticsHistory.reduce<LocalQuizHistoryEntry | null>(
     (latest, entry) => !latest || entry.completed_at > latest.completed_at ? entry : latest,
     null,
@@ -322,30 +322,12 @@ export default function DashboardPage() {
                   <Metric label="This week" value={String(weeklyQuestionCount)} />
                   <Metric label="Active days" value={`${activeDaysThisWeek} / 7`} />
                 </div>
-                <div className="mt-6 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-stone-800 dark:text-stone-200">Practice activity</p>
-                    <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Questions answered in the last 7 days</p>
-                  </div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "All tools" : trackDetails[analyticsTrack].label}</p>
-                </div>
-                <div className="mt-4 grid h-36 grid-cols-7 items-end gap-3" role="img" aria-label={`${weeklyQuestionCount} questions answered across ${activeDaysThisWeek} active days in the last seven days for ${analyticsTrack === "all" ? "all tools" : trackDetails[analyticsTrack].label}`}>
-                  {weeklyActivity.map((day) => (
-                    <div key={day.dayKey} className="flex h-full flex-col items-center justify-end gap-2">
-                      <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{day.count || ""}</span>
-                      <div className="flex h-24 w-full items-end rounded-t-xl bg-stone-100 dark:bg-stone-800">
-                        <div
-                          className="w-full rounded-t-xl bg-emerald-600 transition-all dark:bg-emerald-400"
-                          style={{ height: `${day.count ? Math.max(10, (day.count / maxDailyActivity) * 100) : 3}%` }}
-                        />
-                      </div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400">{day.label}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">
-                  {analyticsTrack === "all" ? "Combined learning activity across every tool." : `Showing activity for ${trackDetails[analyticsTrack].label} only.`}
-                </p>
+                <StreakCalendar
+                  key={analyticsTrack}
+                  activityDays={[...activityByDay].map(([dayKey, count]) => ({ dayKey, count }))}
+                  currentStreak={practiceStreak}
+                  activityLabel="quiz answers"
+                />
               </>
             ) : (
               <p className="mt-6 text-sm leading-6 text-stone-600 dark:text-stone-300">Practice activity is temporarily unavailable. Refresh the page to try again.</p>
@@ -354,13 +336,6 @@ export default function DashboardPage() {
 
           <div className="flex flex-col rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Your momentum" : `${trackDetails[analyticsTrack].label} momentum`}</p>
-            <div className="mt-3 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950/50" aria-hidden="true">✦</div>
-              <div>
-                <p className="text-3xl font-black tracking-[-0.05em]">{historyAvailable ? practiceStreak : "—"} <span className="text-base font-semibold text-stone-500 dark:text-stone-400">days</span></p>
-                <p className="text-sm text-stone-500 dark:text-stone-400">current practice streak</p>
-              </div>
-            </div>
             <div className="mt-6 flex-1 rounded-2xl bg-stone-50 p-4 dark:bg-stone-950/60">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Recommended focus" : "Tool snapshot"}</p>
               {analyticsTrack !== "all" && analyticsHistory.length > 0 ? (

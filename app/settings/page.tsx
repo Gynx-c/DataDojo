@@ -270,7 +270,7 @@ export default function AccountSettingsPage() {
             <section className="surface-panel rounded-[28px] p-8">
               <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Create an account to manage your settings</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 dark:text-stone-300">
-                Guest progress is stored only in this browser. Sign up or log in to manage your account information.
+                Guest progress is stored only in this browser. Sign up or log in to manage your account information, including your name, email, and password.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/signup" className={buttonClassName}>Create account</Link>
