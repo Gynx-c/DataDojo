@@ -26,7 +26,7 @@ const navigationGroups: NavigationGroup[] = [
     label: "Learn",
     items: [
       { href: "/quizzes", label: "Quizzes", icon: "quiz" },
-      { href: "/roadmaps", label: "My Progress", icon: "progress" },
+      { href: "/roadmaps", label: "Explore practice paths", icon: "progress" },
       { href: "/learning-roadmap", label: "Learning Roadmap", icon: "roadmap" },
       { href: "/datadojo-overview.txt", label: "Download site guide", icon: "guide", download: true },
     ],
@@ -37,7 +37,7 @@ const navigationGroups: NavigationGroup[] = [
     items: [
       { href: "/playground", label: "Playground", icon: "code" },
       { href: "/datasets", label: "Datasets", icon: "data" },
-      { href: "/tools", label: "Tools", icon: "tools" },
+      { href: "/tools", label: "Explore data tools", icon: "tools" },
       { href: "/tasks", label: "Tasks", icon: "tasks" },
       { href: "/challenges", label: "Challenges", icon: "challenge" },
     ],

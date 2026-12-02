@@ -44,18 +44,6 @@ export default function AppHome() {
                 >
                   Start a quiz
                 </Link>
-                <Link
-                  href="/roadmaps"
-                  className="rounded-full border border-emerald-300 bg-emerald-50 px-6 py-3 text-sm font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-                >
-                  Explore practice paths
-                </Link>
-                <Link
-                  href="/tools"
-                  className="rounded-full border border-stone-300 bg-white/80 px-6 py-3 text-sm font-semibold text-stone-700 transition hover:border-stone-500 hover:text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                >
-                  Explore data tools
-                </Link>
               </div>
 
               <div className="mt-10 grid gap-4 sm:grid-cols-3">
