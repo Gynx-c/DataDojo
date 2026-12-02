@@ -4,18 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { StreakCalendar } from "@/components/streak-calendar";
 import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
 import { getGuestChallengeResults, getGuestProfile, getGuestQuizResults, isGuestMode, setGuestMode } from "@/lib/guest";
-<<<<<<< HEAD
-import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, QuizResult, signOut } from "@/lib/supabase";
+import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, ProfileRecord, QuizResult, saveAccountProfile, signOut } from "@/lib/supabase";
 import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
 import { getPreservedBadgeIds, getQuizHistory, getUserProgress } from "@/lib/progressive-quiz-service";
-=======
-import { ChallengeResult, getChallengeResults, getProfile, getQuizResults, isSupabaseConfigured, ProfileRecord, QuizResult, saveAccountProfile, signOut } from "@/lib/supabase";
-import { formatChosenQuizAnswer, getLocalPreservedBadgeIds, getLocalProgress, getLocalQuizHistory, resetLocalQuizProgress, type LocalQuizHistoryEntry, type UserProgress } from "@/lib/progressive-quizzes";
-import { getPreservedBadgeIds, getQuizHistory, getUserProgress, hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
->>>>>>> main
 
 export default function DashboardPage() {
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getProfile>>>(null);
@@ -149,7 +144,6 @@ export default function DashboardPage() {
   });
   const weeklyQuestionCount = weeklyActivity.reduce((sum, day) => sum + day.count, 0);
   const activeDaysThisWeek = weeklyActivity.filter((day) => day.count > 0).length;
-  const maxDailyActivity = Math.max(1, ...weeklyActivity.map((day) => day.count));
   const analyticsLatestEntry = analyticsHistory.reduce<LocalQuizHistoryEntry | null>(
     (latest, entry) => !latest || entry.completed_at > latest.completed_at ? entry : latest,
     null,
@@ -328,30 +322,12 @@ export default function DashboardPage() {
                   <Metric label="This week" value={String(weeklyQuestionCount)} />
                   <Metric label="Active days" value={`${activeDaysThisWeek} / 7`} />
                 </div>
-                <div className="mt-6 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-stone-800 dark:text-stone-200">Practice activity</p>
-                    <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Questions answered in the last 7 days</p>
-                  </div>
-                  <p className="text-xs text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "All tools" : trackDetails[analyticsTrack].label}</p>
-                </div>
-                <div className="mt-4 grid h-36 grid-cols-7 items-end gap-3" role="img" aria-label={`${weeklyQuestionCount} questions answered across ${activeDaysThisWeek} active days in the last seven days for ${analyticsTrack === "all" ? "all tools" : trackDetails[analyticsTrack].label}`}>
-                  {weeklyActivity.map((day) => (
-                    <div key={day.dayKey} className="flex h-full flex-col items-center justify-end gap-2">
-                      <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{day.count || ""}</span>
-                      <div className="flex h-24 w-full items-end rounded-t-xl bg-stone-100 dark:bg-stone-800">
-                        <div
-                          className="w-full rounded-t-xl bg-emerald-600 transition-all dark:bg-emerald-400"
-                          style={{ height: `${day.count ? Math.max(10, (day.count / maxDailyActivity) * 100) : 3}%` }}
-                        />
-                      </div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400">{day.label}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">
-                  {analyticsTrack === "all" ? "Combined learning activity across every tool." : `Showing activity for ${trackDetails[analyticsTrack].label} only.`}
-                </p>
+                <StreakCalendar
+                  key={analyticsTrack}
+                  activityDays={[...activityByDay].map(([dayKey, count]) => ({ dayKey, count }))}
+                  currentStreak={practiceStreak}
+                  activityLabel="quiz answers"
+                />
               </>
             ) : (
               <p className="mt-6 text-sm leading-6 text-stone-600 dark:text-stone-300">Practice activity is temporarily unavailable. Refresh the page to try again.</p>
@@ -360,13 +336,6 @@ export default function DashboardPage() {
 
           <div className="flex flex-col rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Your momentum" : `${trackDetails[analyticsTrack].label} momentum`}</p>
-            <div className="mt-3 flex items-center gap-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-2xl dark:bg-amber-950/50" aria-hidden="true">✦</div>
-              <div>
-                <p className="text-3xl font-black tracking-[-0.05em]">{historyAvailable ? practiceStreak : "—"} <span className="text-base font-semibold text-stone-500 dark:text-stone-400">days</span></p>
-                <p className="text-sm text-stone-500 dark:text-stone-400">current practice streak</p>
-              </div>
-            </div>
             <div className="mt-6 flex-1 rounded-2xl bg-stone-50 p-4 dark:bg-stone-950/60">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-stone-400">{analyticsTrack === "all" ? "Recommended focus" : "Tool snapshot"}</p>
               {analyticsTrack !== "all" && analyticsHistory.length > 0 ? (
@@ -654,36 +623,6 @@ export default function DashboardPage() {
           </section>
         </section>
 
-<<<<<<< HEAD
-=======
-        <section className="rounded-[28px] border border-rose-200 bg-white/75 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.04)] dark:border-rose-900/60 dark:bg-stone-900/65" aria-labelledby="reset-progress-heading">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-rose-700 dark:text-rose-300">Progress management</p>
-              <h2 id="reset-progress-heading" className="mt-2 text-xl font-bold">Reset quiz progress</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 dark:text-stone-300">This permanently deletes the selected quiz answers, saved sessions, and level unlocks. Your achievements and challenge records will stay.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <select aria-label="Choose progress to reset" value={resetScope} onChange={(event) => setResetScope(event.target.value as "all" | Track)} className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-950">
-                <option value="all">Everything</option>
-                {Object.entries(trackDetails).map(([track, details]) => <option key={track} value={track}>{details.label}</option>)}
-              </select>
-              <button type="button" onClick={() => { setResetPromptOpen(true); setResetConfirmation(""); setResetMessage(""); }} className="rounded-md border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-200 dark:hover:bg-rose-950/40">Reset progress</button>
-            </div>
-          </div>
-          {resetPromptOpen ? (
-            <div className="mt-5 border-t border-rose-200 pt-5 dark:border-rose-900/60">
-              <p className="text-sm font-semibold">Type RESET to confirm you want to delete {resetScope === "all" ? "all quiz progress" : `${trackDetails[resetScope].label} progress`}.</p>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <input value={resetConfirmation} onChange={(event) => setResetConfirmation(event.target.value)} aria-label="Type RESET to confirm" className="rounded-md border border-stone-300 px-3 py-2 text-sm uppercase dark:border-stone-700 dark:bg-stone-950" autoComplete="off" />
-                <button type="button" onClick={() => void handleResetProgress()} disabled={resetConfirmation !== "RESET" || resetting} className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{resetting ? "Resetting..." : "Confirm reset"}</button>
-                <button type="button" onClick={() => { setResetPromptOpen(false); setResetConfirmation(""); }} className="rounded-md border border-stone-300 px-4 py-2 text-sm font-semibold dark:border-stone-700">Cancel</button>
-              </div>
-              {resetMessage ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{resetMessage}</p> : null}
-            </div>
-          ) : null}
-        </section>
->>>>>>> main
       </div>
     </main>
   );

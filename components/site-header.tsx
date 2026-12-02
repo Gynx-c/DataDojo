@@ -114,7 +114,6 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     }
   };
 
-<<<<<<< HEAD
   const menuGroups: NavigationGroup[] = [
     ...navigationGroups,
     {
@@ -133,13 +132,6 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     setMenuOpen(false);
     setOpenDropdown(null);
   };
-=======
-  const menuNavigation = variant === "public"
-    ? []
-    : isLoggedIn
-      ? [...navigation, { href: "/dashboard", label: "Profile" }, { href: "/settings", label: "Account settings" }]
-      : navigation;
->>>>>>> main
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(27,66,62,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
