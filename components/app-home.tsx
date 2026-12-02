@@ -56,13 +56,6 @@ export default function AppHome() {
                 >
                   Explore data tools
                 </Link>
-                <a
-                  href="/datadojo-overview.txt"
-                  download
-                  className="rounded-full border border-emerald-300 bg-emerald-50 px-6 py-3 text-sm font-semibold text-emerald-800 transition hover:border-emerald-500 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
-                >
-                  Download site guide
-                </a>
               </div>
 
               <div className="mt-10 grid gap-4 sm:grid-cols-3">

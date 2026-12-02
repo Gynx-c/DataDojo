@@ -227,7 +227,7 @@ export default function AccountSettingsPage() {
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-800 dark:text-emerald-300">Account</p>
             <h1 className="mt-2 text-4xl font-black tracking-[-0.06em] text-stone-900 dark:text-stone-50">Account settings</h1>
             <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">
-              Manage your account information and view pending email confirmations.
+              Update your account name, sign-in email, and password. Profile details are managed from your profile page.
             </p>
           </div>
 
@@ -268,9 +268,9 @@ export default function AccountSettingsPage() {
             <div className="surface-panel rounded-[28px] p-8 text-sm text-stone-600 dark:text-stone-300" role="status">Loading your account settings…</div>
           ) : guestMode ? (
             <section className="surface-panel rounded-[28px] p-8">
-              <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Sign in to manage account information</h2>
+              <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Create an account to manage your settings</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-stone-600 dark:text-stone-300">
-                Account name, email address, and password changes are available after you create an account or sign in.
+                Guest progress is stored only in this browser. Sign up or log in to manage your account information, including your name, email, and password.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/signup" className={buttonClassName}>Create account</Link>
