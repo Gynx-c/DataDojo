@@ -27,9 +27,6 @@ export function SiteFooter() {
           <Link href="/challenges" className="transition hover:text-stone-900 dark:hover:text-white">
             Challenges
           </Link>
-          <a href="/datadojo-overview.txt" download className="transition hover:text-stone-900 dark:hover:text-white">
-            Download site guide
-          </a>
         </div>
       </div>
     </footer>

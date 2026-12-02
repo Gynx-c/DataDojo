@@ -181,19 +181,6 @@ export async function getProfile(user?: User) {
   return mapProfile(activeUser, data);
 }
 
-<<<<<<< HEAD
-export async function saveAccountName(fullName: string) {
-  const client = requireSupabase();
-  const name = fullName.trim();
-  if (!name || name.length > 100) {
-    throw new Error("Your name must be between 1 and 100 characters.");
-  }
-
-  const { data: userData, error: userError } = await client.auth.getUser();
-  if (userError) throw userError;
-  const user = userData.user;
-  if (!user?.email) throw new Error("Sign in to update your account information.");
-=======
 function getStoredAvatarPath(avatarUrl: string, userId: string) {
   const publicAvatarPathPrefix = "/storage/v1/object/public/avatars/";
 
@@ -205,6 +192,37 @@ function getStoredAvatarPath(avatarUrl: string, userId: string) {
   } catch {
     return null;
   }
+}
+
+export async function saveAccountName(fullName: string) {
+  const client = requireSupabase();
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  const user = userData.user;
+  if (!user?.email) throw new Error("Sign in to update your account information.");
+
+  const name = fullName.trim();
+  if (!name || name.length > 100) {
+    throw new Error("Your name must be between 1 and 100 characters.");
+  }
+
+  const { error: profileError } = await client.from("profiles").upsert({
+    id: user.id,
+    email: user.email,
+    full_name: name,
+  }, { onConflict: "id" });
+  if (profileError) throw profileError;
+
+  const { error: metadataError } = await client.auth.updateUser({ data: { full_name: name } });
+  return {
+    profile: mapProfile(user, {
+      id: user.id,
+      email: user.email,
+      full_name: name,
+      created_at: user.created_at,
+    }),
+    warning: metadataError ? "Your account name was saved, but account metadata could not be synchronized." : "",
+  };
 }
 
 export async function saveAccountProfile(
@@ -243,18 +261,10 @@ export async function saveAccountProfile(
     if (uploadError) throw uploadError;
     avatarUrl = client.storage.from("avatars").getPublicUrl(uploadedPath).data.publicUrl;
   }
->>>>>>> main
 
   const { error: profileError } = await client.from("profiles").upsert({
     id: user.id,
     email: user.email,
-<<<<<<< HEAD
-    full_name: name,
-  }, { onConflict: "id" });
-  if (profileError) throw profileError;
-
-  const { error: metadataError } = await client.auth.updateUser({ data: { full_name: name } });
-=======
     full_name: fullName,
     bio,
     avatar_url: avatarUrl,
@@ -282,24 +292,16 @@ export async function saveAccountProfile(
     if (removeError) warnings.push("Your profile was saved, but the previous picture could not be removed.");
   }
 
->>>>>>> main
   return {
     profile: mapProfile(user, {
       id: user.id,
       email: user.email,
-<<<<<<< HEAD
-      full_name: name,
-      created_at: user.created_at,
-    }),
-    warning: metadataError ? "Your account name was saved, but account metadata could not be synchronized." : "",
-=======
       full_name: fullName,
       bio,
       avatar_url: avatarUrl,
       created_at: user.created_at,
     }),
     warning: warnings.join(" "),
->>>>>>> main
   };
 }
 
@@ -307,14 +309,10 @@ export async function requestAccountEmailChange(email: string) {
   const client = requireSupabase();
   const nextEmail = email.trim();
   if (!nextEmail) throw new Error("Enter an email address.");
-<<<<<<< HEAD
   const { error } = await client.auth.updateUser(
     { email: nextEmail },
     { emailRedirectTo: getAuthCallbackUrl() },
   );
-=======
-  const { error } = await client.auth.updateUser({ email: nextEmail });
->>>>>>> main
   if (error) throw error;
 }
 

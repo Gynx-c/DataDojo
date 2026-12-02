@@ -11,7 +11,16 @@ const standaloneNavigation = [
   { href: "/", label: "Home", icon: "home" },
 ];
 
-const navigationGroups = [
+type NavigationItem = {
+  href: string;
+  label: string;
+  icon: string;
+  download?: boolean;
+};
+
+type NavigationGroup = { id: string; label: string; items: NavigationItem[] };
+
+const navigationGroups: NavigationGroup[] = [
   {
     id: "learn",
     label: "Learn",
@@ -19,6 +28,7 @@ const navigationGroups = [
       { href: "/quizzes", label: "Quizzes", icon: "quiz" },
       { href: "/roadmaps", label: "My Progress", icon: "progress" },
       { href: "/learning-roadmap", label: "Learning Roadmap", icon: "roadmap" },
+      { href: "/datadojo-overview.txt", label: "Download site guide", icon: "guide", download: true },
     ],
   },
   {
@@ -33,9 +43,6 @@ const navigationGroups = [
     ],
   },
 ];
-
-type NavigationItem = (typeof navigationGroups)[number]["items"][number];
-type NavigationGroup = { id: string; label: string; items: NavigationItem[] };
 
 type SiteHeaderProps = {
   variant?: "app" | "public";
@@ -114,7 +121,6 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     }
   };
 
-<<<<<<< HEAD
   const menuGroups: NavigationGroup[] = [
     ...navigationGroups,
     {
@@ -133,13 +139,6 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     setMenuOpen(false);
     setOpenDropdown(null);
   };
-=======
-  const menuNavigation = variant === "public"
-    ? []
-    : isLoggedIn
-      ? [...navigation, { href: "/dashboard", label: "Profile" }, { href: "/settings", label: "Account settings" }]
-      : navigation;
->>>>>>> main
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(27,66,62,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
@@ -326,21 +325,27 @@ function NavigationLinks({ standaloneItems = [], groups, pathname, onNavigate, d
 
 function NavigationLink({ item, pathname, onNavigate }: { item: NavigationItem; pathname: string; onNavigate: () => void }) {
   const isActive = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
-  return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      aria-current={isActive ? "page" : undefined}
-      className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-        isActive
-          ? "bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100"
-          : "text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
-      }`}
-    >
+  const className = `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+    isActive
+      ? "bg-emerald-100 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100"
+      : "text-stone-700 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800"
+  }`;
+  const content = (
+    <>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/70 text-stone-600 dark:bg-stone-950/70 dark:text-stone-300">
         <NavIcon name={item.icon} />
       </span>
       {item.label}
+    </>
+  );
+
+  return item.download ? (
+    <a href={item.href} download onClick={onNavigate} className={className}>
+      {content}
+    </a>
+  ) : (
+    <Link href={item.href} onClick={onNavigate} aria-current={isActive ? "page" : undefined} className={className}>
+      {content}
     </Link>
   );
 }
@@ -366,6 +371,8 @@ function NavIcon({ name, className = "" }: { name: string; className?: string })
       return <svg {...sharedProps}><path d="M4 19V5m0 14h17" /><path d="m7 15 4-4 3 2 6-7" /></svg>;
     case "roadmap":
       return <svg {...sharedProps}><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z" /><path d="M9 3v15m6-12v15" /></svg>;
+    case "guide":
+      return <svg {...sharedProps}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" /><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8m-8 4h6" /></svg>;
     case "code":
       return <svg {...sharedProps}><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-11-2 14" /></svg>;
     case "data":
