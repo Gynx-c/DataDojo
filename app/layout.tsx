@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ShojiIntro } from "@/components/japanese-theme";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +20,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full text-[color:var(--foreground)]">
+      <body className="flex min-h-screen flex-col text-[color:var(--foreground)]">
         <ShojiIntro />
-        {children}
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

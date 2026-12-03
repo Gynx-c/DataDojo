@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { Enso, HeroDecorations, Sakura, Torii } from "@/components/japanese-theme";
 
 const features = [
@@ -45,10 +43,7 @@ const features = [
 
 export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader variant="public" />
-
-      <main>
+      <main className="text-[color:var(--foreground)]">
         <section className="container-shell hero-stage relative isolate grid gap-12 overflow-hidden py-16 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
           <HeroDecorations />
           <div className="relative z-10">
@@ -170,8 +165,5 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
           </div>
         </section>
       </main>
-
-      <SiteFooter />
-    </div>
   );
 }

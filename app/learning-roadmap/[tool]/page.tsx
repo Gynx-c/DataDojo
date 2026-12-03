@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { roadmapContent } from "@/lib/roadmap-content";
 
 type ToolRoadmapPageProps = {
@@ -18,9 +16,7 @@ export default async function ToolRoadmapPage({ params }: ToolRoadmapPageProps) 
   if (!roadmap) notFound();
 
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader />
-      <main className="container-shell min-h-[70vh] py-12 sm:py-16">
+      <main className="container-shell min-h-[70vh] py-12 sm:py-16 text-[color:var(--foreground)]">
         <Link
           href="/learning-roadmap"
           className="inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition hover:text-stone-950 dark:text-stone-300 dark:hover:text-white"
@@ -97,7 +93,5 @@ export default async function ToolRoadmapPage({ params }: ToolRoadmapPageProps) 
           })}
         </div>
       </main>
-      <SiteFooter />
-    </div>
   );
 }

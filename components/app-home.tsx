@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { RoadmapSwimlanes } from "@/components/roadmap-swimlanes";
 import { WorkspaceInsights } from "@/components/workspace-insights";
 import { DojoHall, Enso, Hanko, HeroBackdrop, HeroOrnaments, Lantern } from "@/components/japanese-theme";
@@ -18,10 +16,7 @@ export default function AppHome() {
   );
 
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader />
-
-      <main>
+      <main className="text-[color:var(--foreground)]">
         <div className="relative isolate">
           <HeroBackdrop fadeEdges={false} />
           <section className="container-shell hero-stage relative z-10 isolate overflow-hidden py-16 sm:py-20 lg:py-24">
@@ -162,8 +157,5 @@ export default function AppHome() {
           </div>
         </section>
       </main>
-
-      <SiteFooter />
-    </div>
   );
 }

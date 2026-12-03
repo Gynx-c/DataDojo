@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
-import { SiteHeader } from "@/components/site-header";
 import { isGuestMode, setGuestMode as saveGuestMode } from "@/lib/guest";
 import { trackDetails, type Track } from "@/lib/content";
 import {
@@ -217,7 +216,6 @@ export default function AccountSettingsPage() {
 
   return (
     <div className="min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader />
       <main className="container-shell py-10 sm:py-14">
         <div className="mx-auto max-w-3xl">
           <div className="mb-8">

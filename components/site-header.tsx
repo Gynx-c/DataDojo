@@ -48,7 +48,7 @@ type SiteHeaderProps = {
   variant?: "app" | "public";
 };
 
-export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
+export function SiteHeader({ variant }: SiteHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -59,10 +59,9 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
   const [authError, setAuthError] = useState("");
   const desktopNavRef = useRef<HTMLElement>(null);
   const activeDropdownTriggerRef = useRef<HTMLButtonElement>(null);
+  const activeVariant = variant ?? (pathname === "/" && isLoggedIn !== true ? "public" : "app");
 
   useEffect(() => {
-    if (variant === "public") return;
-
     if (isGuestMode()) {
       setIsLoggedIn(true);
       return;
@@ -78,7 +77,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     });
 
     return () => subscription.unsubscribe();
-  }, [variant]);
+  }, []);
 
   useEffect(() => {
     if (!openDropdown) return;
@@ -150,23 +149,23 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
 
   return (
     <header data-scrolled={isScrolled} className="site-header sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(36,20,52,0.12)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="brand-mark flex h-10 w-10 items-center justify-center rounded-full text-xl font-bold">
+      <div className="flex w-full items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <Link href="/" aria-label="DataDojo home" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+          <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold sm:h-10 sm:w-10 sm:text-xl">
             道
           </div>
-          <div>
-            <div className="text-lg font-black tracking-tight text-stone-900 dark:text-stone-50">
+          <div className="min-w-0">
+            <div className="truncate text-base font-black tracking-tight text-stone-900 dark:text-stone-50 sm:text-lg">
               DataDojo
             </div>
-            <div className="text-[10px] uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400">
+            <div className="hidden text-[10px] uppercase tracking-[0.2em] text-stone-500 dark:text-stone-400 sm:block">
               Learn. Practice. Grow.
             </div>
           </div>
         </Link>
 
-        {variant === "app" || variant === "public" ? (
-          <nav ref={desktopNavRef} className="hidden items-center gap-1 lg:flex">
+        {activeVariant === "app" || activeVariant === "public" ? (
+          <nav ref={desktopNavRef} className="hidden items-center gap-1 xl:flex">
             {standaloneItems.map((item) => (
               <NavigationLink key={item.href} item={item} pathname={pathname} onNavigate={handleNavigation} />
             ))}
@@ -204,9 +203,9 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
           </nav>
         ) : null}
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           <ThemeToggle />
-          {variant === "public" ? (
+          {activeVariant === "public" ? (
             <>
               <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
@@ -219,7 +218,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
               </Link>
             </>
           ) : null}
-          {variant === "app" && isLoggedIn === false ? (
+          {activeVariant === "app" && isLoggedIn === false ? (
             <>
               <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
@@ -232,7 +231,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
               </Link>
             </>
           ) : null}
-          {variant === "app" && isLoggedIn ? (
+          {activeVariant === "app" && isLoggedIn ? (
             <button
               type="button"
               onClick={() => void handleSignOut()}
@@ -244,8 +243,8 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3 lg:hidden">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-2 xl:hidden sm:gap-3">
+          <ThemeToggle compact />
           <button
             type="button"
             aria-label="Toggle navigation menu"
@@ -260,10 +259,10 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
       </div>
 
       {menuOpen ? (
-        <nav id="mobile-navigation-menu" className="border-t border-stone-200 bg-[#f8f5f1] px-4 py-4 dark:border-stone-800 dark:bg-stone-950 lg:hidden">
+        <nav id="mobile-navigation-menu" className="border-t border-stone-200 bg-[#f8f5f1] px-4 py-4 dark:border-stone-800 dark:bg-stone-950 xl:hidden">
           <div className="flex flex-col gap-5">
             <NavigationLinks standaloneItems={standaloneItems} groups={menuGroups} pathname={pathname} onNavigate={handleNavigation} />
-            {variant === "public" ? (
+            {activeVariant === "public" ? (
               <>
                 <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
@@ -273,7 +272,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
                 </Link>
               </>
             ) : null}
-            {variant === "app" && isLoggedIn === false ? (
+            {activeVariant === "app" && isLoggedIn === false ? (
               <>
                 <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
@@ -283,7 +282,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
                 </Link>
               </>
             ) : null}
-            {variant === "app" && isLoggedIn ? (
+            {activeVariant === "app" && isLoggedIn ? (
               <button
                 type="button"
                 onClick={() => void handleSignOut()}

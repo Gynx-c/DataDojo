@@ -1,13 +1,9 @@
 import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { roadmapContent } from "@/lib/roadmap-content";
 
 export default function LearningRoadmapPage() {
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader />
-      <main className="container-shell min-h-[70vh] py-12 sm:py-16">
+      <main className="container-shell min-h-[70vh] py-12 sm:py-16 text-[color:var(--foreground)]">
         <header className="mb-9 max-w-3xl">
           <p className="section-kicker">Learning guide</p>
           <h1 className="mt-2 text-4xl font-black tracking-[-0.06em] text-stone-900 dark:text-stone-50">
@@ -37,7 +33,5 @@ export default function LearningRoadmapPage() {
           ))}
         </section>
       </main>
-      <SiteFooter />
-    </div>
   );
 }
