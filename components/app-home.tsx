@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { RoadmapSwimlanes } from "@/components/roadmap-swimlanes";
 import { WorkspaceInsights } from "@/components/workspace-insights";
 import { DojoHall, Enso, Hanko, HeroBackdrop, HeroOrnaments, Lantern } from "@/components/japanese-theme";
@@ -18,8 +16,7 @@ export default function AppHome() {
   );
 
   return (
-    <div className="relative isolate min-h-screen text-[color:var(--foreground)]">
-      <SiteHeader />
+    <div className="relative isolate text-[color:var(--foreground)]">
       <HeroBackdrop fadeEdges={false} />
 
       <main className="relative z-10">
@@ -162,10 +159,6 @@ export default function AppHome() {
           </div>
         </section>
       </main>
-
-      <div className="relative z-10">
-        <SiteFooter />
-      </div>
     </div>
   );
 }
