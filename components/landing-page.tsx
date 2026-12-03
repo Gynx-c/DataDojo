@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Enso, HeroDecorations, Sakura, Torii } from "@/components/japanese-theme";
+import { Enso, HeroBackdrop, HeroOrnaments, Sakura, Torii } from "@/components/japanese-theme";
 
 const features = [
   {
@@ -45,12 +45,13 @@ const features = [
 
 export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
+    <div className="relative isolate min-h-screen text-[color:var(--foreground)]">
       <SiteHeader variant="public" />
+      <HeroBackdrop fadeEdges={false} />
 
-      <main>
+      <main className="relative z-10">
         <section className="container-shell hero-stage relative isolate grid gap-12 overflow-hidden py-16 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
-          <HeroDecorations />
+          <HeroOrnaments />
           <div className="relative z-10">
             <p className="section-kicker">Practical data skills, built by doing</p>
             <h1 className="mt-5 max-w-3xl text-5xl font-black leading-[0.98] tracking-[-0.065em] text-stone-900 sm:text-6xl lg:text-7xl dark:text-stone-50">
@@ -171,7 +172,9 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
         </section>
       </main>
 
-      <SiteFooter />
+      <div className="relative z-10">
+        <SiteFooter />
+      </div>
     </div>
   );
 }

@@ -18,12 +18,12 @@ export default function AppHome() {
   );
 
   return (
-    <div className="min-h-screen text-[color:var(--foreground)]">
+    <div className="relative isolate min-h-screen text-[color:var(--foreground)]">
       <SiteHeader />
+      <HeroBackdrop fadeEdges={false} />
 
-      <main>
+      <main className="relative z-10">
         <div className="relative isolate">
-          <HeroBackdrop fadeEdges={false} />
           <section className="container-shell hero-stage relative z-10 isolate overflow-hidden py-16 sm:py-20 lg:py-24">
             <HeroOrnaments />
             <div className="relative z-10 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -163,7 +163,9 @@ export default function AppHome() {
         </section>
       </main>
 
-      <SiteFooter />
+      <div className="relative z-10">
+        <SiteFooter />
+      </div>
     </div>
   );
 }
