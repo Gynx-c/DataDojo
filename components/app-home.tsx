@@ -16,9 +16,11 @@ export default function AppHome() {
   );
 
   return (
-      <main className="text-[color:var(--foreground)]">
+    <div className="relative isolate text-[color:var(--foreground)]">
+      <HeroBackdrop fadeEdges={false} />
+
+      <main className="relative z-10">
         <div className="relative isolate">
-          <HeroBackdrop fadeEdges={false} />
           <section className="container-shell hero-stage relative z-10 isolate overflow-hidden py-16 sm:py-20 lg:py-24">
             <HeroOrnaments />
             <div className="relative z-10 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
@@ -157,5 +159,6 @@ export default function AppHome() {
           </div>
         </section>
       </main>
+    </div>
   );
 }
