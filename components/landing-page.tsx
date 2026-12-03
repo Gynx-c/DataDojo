@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { Enso, HeroDecorations, Sakura, Torii } from "@/components/japanese-theme";
 
 const features = [
   {
@@ -48,8 +49,9 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
       <SiteHeader variant="public" />
 
       <main>
-        <section className="container-shell grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
-          <div>
+        <section className="container-shell hero-stage relative isolate grid gap-12 overflow-hidden py-16 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
+          <HeroDecorations />
+          <div className="relative z-10">
             <p className="section-kicker">Practical data skills, built by doing</p>
             <h1 className="mt-5 max-w-3xl text-5xl font-black leading-[0.98] tracking-[-0.065em] text-stone-900 sm:text-6xl lg:text-7xl dark:text-stone-50">
               Get better with data, one real skill at a time.
@@ -83,7 +85,7 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
             </p>
           </div>
 
-          <aside className="glass-card relative overflow-hidden p-6 sm:p-8" aria-label="How DataDojo helps you learn">
+          <aside className="glass-card relative z-10 overflow-hidden p-6 sm:p-8" aria-label="How DataDojo helps you learn">
             <div className="absolute -right-12 -top-12 h-48 w-48 rounded-full bg-emerald-200/50 blur-3xl dark:bg-emerald-700/20" />
             <div className="relative">
               <p className="section-kicker">A clear way to get started</p>
@@ -143,8 +145,14 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
         </section>
 
         <section className="container-shell pb-20 sm:pb-24">
-          <div className="glass-card flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-9">
-            <div className="max-w-2xl">
+          <div className="glass-card relative isolate flex flex-col gap-6 overflow-hidden p-6 sm:flex-row sm:items-center sm:justify-between sm:p-9">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+              <Sakura count={14} />
+              <Torii className="absolute -right-4 -top-20 h-56 w-64" />
+              <Enso opacity={0.15} className="absolute -bottom-16 right-20 h-52 w-52" />
+              <span className="animate-spin-slow absolute right-8 top-8 h-40 w-40 rounded-full border border-dashed border-[color:var(--primary)] opacity-20" />
+            </div>
+            <div className="relative z-10 max-w-2xl">
               <p className="section-kicker">Start learning today</p>
               <h2 className="mt-3 text-2xl font-black tracking-tight text-stone-900 sm:text-3xl dark:text-stone-50">
                 Your next data skill is closer than you think.
@@ -155,7 +163,7 @@ export function LandingPage({ onTryAsGuest }: { onTryAsGuest: () => void }) {
             </div>
             <Link
               href="/signup"
-              className="inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-stone-950 dark:hover:bg-emerald-400"
+              className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full bg-emerald-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800 dark:bg-emerald-500 dark:text-stone-950 dark:hover:bg-emerald-400"
             >
               Get started
             </Link>
