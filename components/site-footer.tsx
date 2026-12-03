@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-white/60 bg-white/35 backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/35">
+    <footer className="footer-dojo border-t border-white/60 bg-white/35 backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/35">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-stone-600 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 dark:text-stone-300">
         <div>
           <div className="text-base font-bold text-stone-900 dark:text-stone-100">DataDojo</div>

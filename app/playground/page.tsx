@@ -153,7 +153,7 @@ function CodeEditor({ value, language, onChange, onRun }: { value: string; langu
     if (editor.current && editor.current.getValue() !== value) editor.current.setValue(value);
   }, [value]);
 
-  return <textarea ref={textarea} value={value} onChange={(event) => onChange(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label={language === "sql" ? "SQL query editor" : "Python code editor"} className="playground-editor block min-h-[300px] w-full resize-y bg-[#151918] p-5 font-mono text-sm leading-6 text-[#dce7df] outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-600 sm:min-h-[390px]" />;
+  return <textarea ref={textarea} value={value} onChange={(event) => onChange(event.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label={language === "sql" ? "SQL query editor" : "Python code editor"} className="playground-editor block min-h-[300px] w-full resize-y bg-[#130f1b] p-5 font-mono text-sm leading-6 text-[#f3ede0] outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-600 sm:min-h-[390px]" />;
 }
 
 function createPythonWorker() {

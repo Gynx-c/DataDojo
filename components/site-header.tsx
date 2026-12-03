@@ -54,6 +54,7 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [authError, setAuthError] = useState("");
   const desktopNavRef = useRef<HTMLElement>(null);
@@ -100,6 +101,13 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
     };
   }, [openDropdown]);
 
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 24);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
   const handleSignOut = async () => {
     setLoggingOut(true);
     setAuthError("");
@@ -141,11 +149,11 @@ export function SiteHeader({ variant = "app" }: SiteHeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(27,66,62,0.08)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
+    <header data-scrolled={isScrolled} className="site-header sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(36,20,52,0.12)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-800 text-lg font-bold text-stone-50 shadow-sm">
-            D
+          <div className="brand-mark flex h-10 w-10 items-center justify-center rounded-full text-xl font-bold">
+            道
           </div>
           <div>
             <div className="text-lg font-black tracking-tight text-stone-900 dark:text-stone-50">

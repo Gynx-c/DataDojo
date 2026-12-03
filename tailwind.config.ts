@@ -1,5 +1,19 @@
 import type { Config } from "tailwindcss";
 
+const dojoPalette = {
+  50: "color-mix(in oklab, var(--primary) 6%, var(--card))",
+  100: "color-mix(in oklab, var(--primary) 12%, var(--card))",
+  200: "color-mix(in oklab, var(--primary) 22%, var(--card))",
+  300: "color-mix(in oklab, var(--primary) 38%, var(--card))",
+  400: "color-mix(in oklab, var(--primary) 65%, var(--card))",
+  500: "var(--primary)",
+  600: "var(--primary)",
+  700: "var(--theme-accent)",
+  800: "var(--theme-accent)",
+  900: "var(--theme-accent)",
+  950: "var(--primary-foreground)",
+};
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -10,21 +24,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#ecfeff",
-          100: "#cffafe",
-          200: "#a5f3fc",
-          300: "#67e8f9",
-          400: "#22d3ee",
-          500: "#06b6d4",
-          600: "#0891b2",
-          700: "#0e7490",
-          800: "#155e75",
-          900: "#164e63",
-        },
+        brand: dojoPalette,
+        emerald: dojoPalette,
+        sky: dojoPalette,
+        blue: dojoPalette,
+        indigo: dojoPalette,
       },
       boxShadow: {
-        soft: "0 20px 45px -20px rgba(14, 116, 144, 0.45)",
+        soft: "var(--shadow-gold)",
       },
     },
   },
