@@ -2,6 +2,7 @@ import Link from "next/link";
 import { trackDetails, quizBankParsed } from "@/lib/content";
 
 import { BackButton } from "@/components/back-button";
+import { TopicQuizExplorer } from "@/components/topic-quiz-explorer";
 
 export default function QuizzesPage() {
   return (
@@ -14,9 +15,11 @@ export default function QuizzesPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-600">Practice</p>
         <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-900 dark:text-white">Quizzes</h1>
         <p className="mt-3 max-w-2xl text-slate-600 dark:text-slate-300">
-          Build your data skills with short quizzes. Pick a topic to get started.
+          Find a focused topic quiz or choose a complete skill and difficulty level.
         </p>
       </div>
+
+      <TopicQuizExplorer />
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {Object.entries(trackDetails).map(([trackKey, track]) => (

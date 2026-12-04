@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { notFound, useParams } from "next/navigation";
+import { notFound, useParams, useSearchParams } from "next/navigation";
 import { BackButton } from "@/components/back-button";
-import { FormEvent, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import {
   getLevelDisplayName,
   getTrackDisplayName,
@@ -11,6 +11,7 @@ import {
   levelSchema,
   trackSchema,
 } from "@/lib/content";
+import { getTopicById } from "@/lib/topic-content";
 import {
   getLocalMissedQuestionIds,
   getLocalUnseenQuestionIds,
@@ -26,8 +27,19 @@ import {
 import { isSupabaseConfigured, saveQuizResult } from "@/lib/supabase";
 
 export default function QuizLevelPage() {
+  return (
+    <Suspense fallback={<main className="min-h-[65vh] px-4 py-12 text-center text-sm text-stone-600 dark:text-stone-300" role="status">Loading your quiz...</main>}>
+      <QuizLevelSession />
+    </Suspense>
+  );
+}
+
+function QuizLevelSession() {
   const params = useParams<{ track: string; level: string }>();
-  const questions = getTrackLevelQuestions(params.track, params.level);
+  const searchParams = useSearchParams();
+  const topicId = searchParams.get("topic");
+  const selectedTopic = topicId ? getTopicById(topicId) : null;
+  const questions = selectedTopic?.questions ?? getTrackLevelQuestions(params.track, params.level);
   const parsedTrack = trackSchema.safeParse(params.track);
   const parsedLevel = levelSchema.safeParse(params.level);
   const track = parsedTrack.success ? parsedTrack.data : null;
@@ -48,7 +60,14 @@ export default function QuizLevelPage() {
   const [missedInSession, setMissedInSession] = useState<string[]>([]);
   const [loadError, setLoadError] = useState("");
 
-  if (!questions.length) {
+  if (
+    !questions.length ||
+    (topicId && (
+      !selectedTopic ||
+      selectedTopic.track !== params.track ||
+      selectedTopic.level !== params.level
+    ))
+  ) {
     notFound();
   }
 
@@ -60,7 +79,10 @@ export default function QuizLevelPage() {
     expected.length === provided.length &&
     expected.every((value) => provided.some((entry) => entry.trim().toLowerCase() === value.trim().toLowerCase()));
 
-  const attemptKey = track && level ? `${QUIZ_ATTEMPT_STORAGE_PREFIX}:${track}:${level}` : "";
+  const attemptKey = track && level
+    ? `${QUIZ_ATTEMPT_STORAGE_PREFIX}:${track}:${level}${selectedTopic ? `:${selectedTopic.id}` : ""}`
+    : "";
+  const reviewHref = `/quizzes/${track}/${level}?review=1${selectedTopic ? `&topic=${encodeURIComponent(selectedTopic.id)}` : ""}`;
 
   useEffect(() => {
     if (!track || !level) return;
@@ -79,7 +101,8 @@ export default function QuizLevelPage() {
         if (!active) return;
         setSignedIn(accountSession);
 
-        const missedIds = accountSession ? await getMissedQuestionIds(track, level) : getLocalMissedQuestionIds(track, level);
+        const allMissedIds = accountSession ? await getMissedQuestionIds(track, level) : getLocalMissedQuestionIds(track, level);
+        const missedIds = questions.filter((item) => allMissedIds.includes(item.id)).map((item) => item.id);
         setHasMissedQuestions(missedIds.length > 0);
         const questionIds = isReview
           ? missedIds
@@ -225,9 +248,10 @@ export default function QuizLevelPage() {
 
         <header className="mb-8 mt-8">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone-500 dark:text-stone-400">
-            {getTrackDisplayName(params.track)} / {getLevelDisplayName(params.level)}
+            {getTrackDisplayName(params.track)} / {selectedTopic?.title ?? getLevelDisplayName(params.level)}
           </p>
-          <h1 className="mt-2 text-4xl font-black tracking-[-0.06em]">Practice session</h1>
+          <h1 className="mt-2 text-4xl font-black tracking-[-0.06em]">{selectedTopic ? `${selectedTopic.title} quiz` : "Practice session"}</h1>
+          {selectedTopic ? <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">{selectedTopic.summary}</p> : null}
           <div className="mt-5 flex items-center justify-between text-sm text-stone-600 dark:text-stone-300">
             <span>{loadingQuestions ? "Loading questions..." : isComplete ? "Quiz complete" : `${sessionResumed ? "Resumed · " : ""}Question ${questionIndex + 1} of ${deliveredQuestions.length}`}</span>
             <span>Score {score}</span>
@@ -240,6 +264,15 @@ export default function QuizLevelPage() {
           </div>
         </header>
 
+        {selectedTopic ? (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm dark:border-sky-900 dark:bg-sky-950/30">
+            <span className="text-sky-900 dark:text-sky-100">Ready to apply this topic to a practical task?</span>
+            <Link href={`/playground?project=${encodeURIComponent(selectedTopic.project.id)}`} className="font-semibold text-sky-800 underline underline-offset-2 dark:text-sky-200">
+              Open the project in Playground
+            </Link>
+          </div>
+        ) : null}
+
         {loadingQuestions ? (
           <section className="rounded-[28px] border border-stone-200 bg-white p-7 dark:border-stone-700 dark:bg-stone-900" role="status">Getting your next questions ready...</section>
         ) : loadError ? (
@@ -249,8 +282,9 @@ export default function QuizLevelPage() {
             <h2 className="text-2xl font-bold">{reviewMode ? "No missed questions to review" : "You’ve answered all the questions at this level"}</h2>
             <p className="mt-3 text-stone-600 dark:text-stone-300">Choose another level or topic to keep practicing.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {!reviewMode && hasMissedQuestions ? <a href={`/quizzes/${track}/${level}?review=1`} className="rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:text-amber-200">Review missed questions</a> : null}
+              {!reviewMode && hasMissedQuestions ? <a href={reviewHref} className="rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:text-amber-200">Review missed questions</a> : null}
               <Link href={`/quizzes/${track}`} className="rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white dark:bg-stone-100 dark:text-stone-900">View track levels</Link>
+              <Link href="/quizzes#topic-explorer" className="rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold dark:border-stone-700">Explore topics</Link>
               <Link href="/quizzes" className="rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold dark:border-stone-700">Choose another tool</Link>
             </div>
           </section>
@@ -266,8 +300,9 @@ export default function QuizLevelPage() {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               {!reviewMode && missedInSession.length ? (
-                <a href={`/quizzes/${track}/${level}?review=1`} className="rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:text-amber-200">Review missed questions</a>
+                <a href={reviewHref} className="rounded-full border border-amber-300 px-5 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:text-amber-200">Review missed questions</a>
               ) : null}
+              {selectedTopic ? <Link href={`/playground?project=${encodeURIComponent(selectedTopic.project.id)}`} className="rounded-full border border-sky-300 px-5 py-3 text-sm font-semibold text-sky-800 dark:border-sky-800 dark:text-sky-200">Try the project</Link> : null}
               {saveMessage === "Your result was saved to your account." ? (
                 <Link href="/dashboard" className="rounded-full border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-700 hover:border-stone-500 dark:border-stone-700 dark:text-stone-200">
                   View profile and achievements
