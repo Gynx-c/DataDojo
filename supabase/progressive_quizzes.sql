@@ -204,7 +204,8 @@ begin
     or p_quiz_id is null
     or p_score is null
     or p_score not in (0, 1)
-    or p_tier_question_count is distinct from 12
+    or p_tier_question_count is null
+    or p_tier_question_count not in (3, 12)
   then
     raise exception 'Invalid quiz answer payload.';
   end if;
@@ -213,12 +214,25 @@ begin
   then
     raise exception 'Invalid chosen quiz answer.';
   end if;
-  if p_quiz_id !~ (
-    '^'
-    || case p_track when 'statistics' then 'stats' when 'data-cleaning' then 'clean' else p_track end
-    || '-'
-    || case p_tier when 'beginner' then 'b' when 'intermediate' then 'i' else 'p' end
-    || '-(1[0-2]|[1-9])$'
+  if not (
+    (
+      p_tier_question_count = 12
+      and p_quiz_id ~ (
+        '^'
+        || case p_track when 'statistics' then 'stats' when 'data-cleaning' then 'clean' else p_track end
+        || '-'
+        || case p_tier when 'beginner' then 'b' when 'intermediate' then 'i' else 'p' end
+        || '-(1[0-2]|[1-9])$'
+      )
+    )
+    or (
+      p_tier_question_count = 3
+      and p_quiz_id ~ (
+        '^topic-'
+        || p_track
+        || '-[a-z0-9-]+-[1-3]$'
+      )
+    )
   ) then
     raise exception 'Invalid quiz question ID.';
   end if;

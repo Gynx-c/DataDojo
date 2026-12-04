@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { challenges } from "@/lib/challenges";
-import { levelSchema, trackSchema } from "@/lib/content";
+import { getTrackLevelQuestions, levelSchema, trackSchema } from "@/lib/content";
 import { isLearningPathMilestone } from "@/lib/learning-path-milestones";
 import { enforceIpWriteLimit, IpRateLimitError } from "@/lib/server/progress-rate-limit";
 import { authenticateProgressRequest } from "@/lib/server/progress-supabase";
+import { learningTopics } from "@/lib/topic-content";
 
 const challengeIds = new Set(challenges.map((challenge) => challenge.id));
 
@@ -18,7 +19,7 @@ const writeSchema = z.discriminatedUnion("action", [
       z.string().max(2000),
       z.array(z.string().max(500)).max(20),
     ]),
-    tierQuestionCount: z.literal(12),
+    tierQuestionCount: z.number().int().min(1).max(12),
   }).strict(),
   z.object({
     action: z.literal("save-quiz-result"),
@@ -41,7 +42,24 @@ const writeSchema = z.discriminatedUnion("action", [
     milestoneId: z.string().min(1).max(100),
     completed: z.boolean(),
   }).refine((value) => isLearningPathMilestone(value.track, value.milestoneId)).strict(),
-]);
+]).superRefine((payload, context) => {
+  if (payload.action !== "record-question-answer") return;
+  const standardQuestions = getTrackLevelQuestions(payload.track, payload.tier);
+  const standardQuestion = standardQuestions.some((question) => question.id === payload.questionId);
+  const topic = learningTopics.find((item) =>
+    item.track === payload.track &&
+    item.level === payload.tier &&
+    item.questions.some((question) => question.id === payload.questionId),
+  );
+  const expectedQuestionCount = standardQuestion ? standardQuestions.length : topic?.questions.length;
+  if (expectedQuestionCount !== payload.tierQuestionCount) {
+    context.addIssue({
+      code: "custom",
+      path: ["questionId"],
+      message: "Question ID and question count must match a published quiz.",
+    });
+  }
+});
 
 async function readLimitedBody(request: Request, maxBytes: number) {
   const reader = request.body?.getReader();

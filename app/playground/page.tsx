@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { getTopicProjectById, type TopicProject } from "@/lib/topic-content";
+import { trackDetails } from "@/lib/content";
 
 type Language = "sql" | "python";
 type SqlResult = { columns: string[]; values: unknown[][] };
@@ -44,10 +46,16 @@ const sampleSales = [
   [5, "South", "Laptop", 980, "Q2"],
   [6, "West", "Monitor", 520, "Q1"],
 ] as const;
+const sampleRegionalTargets = [
+  ["North", 1300],
+  ["South", 1000],
+  ["West", 2000],
+] as const;
 const sqlExamples = [
   { label: "Revenue by region", code: sqlExample },
   { label: "Top orders", code: "SELECT id, product, amount\nFROM sales\nORDER BY amount DESC\nLIMIT 5;" },
   { label: "Product totals", code: "SELECT product, COUNT(*) AS orders, ROUND(SUM(amount), 2) AS revenue\nFROM sales\nGROUP BY product\nORDER BY revenue DESC;" },
+  { label: "Compare with targets", code: "SELECT s.region, ROUND(SUM(s.amount), 2) AS revenue, t.target_amount\nFROM sales AS s\nLEFT JOIN regional_targets AS t ON s.region = t.region\nGROUP BY s.region, t.target_amount\nORDER BY revenue DESC;" },
 ];
 const sqlCdn = "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
 const pythonCdn = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
@@ -202,24 +210,41 @@ export default function PlaygroundPage() {
   const [duration, setDuration] = useState<number | null>(null);
   const [draftsLoaded, setDraftsLoaded] = useState(false);
   const [embedded, setEmbedded] = useState(false);
+  const [project, setProject] = useState<TopicProject | null>(null);
+  const [projectError, setProjectError] = useState("");
   const database = useRef<SqlDatabase | null>(null);
   const worker = useRef<Worker | null>(null);
   const workerUrl = useRef<string | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setEmbedded(params.get("embedded") === "1");
+    const projectId = params.get("project");
+    const selectedProject = projectId ? getTopicProjectById(projectId) : null;
+    setProject(selectedProject);
+    if (projectId && !selectedProject) {
+      setProjectError("That practice project could not be found. Choose a topic again to open a valid project.");
+    }
+
+    if (selectedProject) {
+      setLanguage(selectedProject.language);
+      if (selectedProject.language === "sql") setSqlCode(selectedProject.starterCode);
+      else setPythonCode(selectedProject.starterCode);
+    }
+
     try {
       const savedSql = window.localStorage.getItem("datadojo-playground-sql");
       const savedPython = window.localStorage.getItem("datadojo-playground-python");
-      const params = new URLSearchParams(window.location.search);
-      setEmbedded(params.get("embedded") === "1");
       const requestedLanguage = params.get("lang");
       const starterCode = params.get("code");
-      if (savedSql) setSqlCode(savedSql);
-      if (savedPython) setPythonCode(savedPython);
-      if (requestedLanguage === "sql" || requestedLanguage === "python") setLanguage(requestedLanguage);
-      if (starterCode !== null && requestedLanguage === "sql") setSqlCode(starterCode);
-      if (starterCode !== null && requestedLanguage === "python") setPythonCode(starterCode);
+      if (!selectedProject) {
+        if (savedSql) setSqlCode(savedSql);
+        if (savedPython) setPythonCode(savedPython);
+        if (requestedLanguage === "sql" || requestedLanguage === "python") setLanguage(requestedLanguage);
+        if (starterCode !== null && requestedLanguage === "sql") setSqlCode(starterCode);
+        if (starterCode !== null && requestedLanguage === "python") setPythonCode(starterCode);
+      }
     } catch {
       // The editor remains usable when browser storage is unavailable.
     }
@@ -252,6 +277,9 @@ export default function PlaygroundPage() {
       database.current.run("CREATE TABLE sales (id INTEGER, region TEXT, product TEXT, amount REAL, quarter TEXT);");
       const values = sampleSales.map((row) => `(${row.map((value) => typeof value === "number" ? value : `'${value.replaceAll("'", "''")}'`).join(", ")})`).join(", ");
       database.current.run(`INSERT INTO sales VALUES ${values};`);
+      database.current.run("CREATE TABLE regional_targets (region TEXT, target_amount REAL);");
+      const targetValues = sampleRegionalTargets.map(([region, target]) => `('${region}', ${target})`).join(", ");
+      database.current.run(`INSERT INTO regional_targets VALUES ${targetValues};`);
     }
     setSqlResults(database.current.exec(sqlCode));
     setOutput("Query ran. It didn’t return any rows.");
@@ -328,7 +356,7 @@ export default function PlaygroundPage() {
           <div>
             {!embedded ? <BackButton label="← Back" className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-stone-600 transition hover:text-stone-950 dark:text-stone-300 dark:hover:text-white" ariaLabel="Go back to the previous page" /> : null}
             <p className="section-kicker">DataDojo / Practice</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Code playground</h1>
+            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{project ? project.title : "Code playground"}</h1>
           </div>
           <div className="flex gap-2" role="tablist" aria-label="Programming language">
             {(["sql", "python"] as const).map((item) => (
@@ -338,6 +366,25 @@ export default function PlaygroundPage() {
             ))}
           </div>
         </header>
+
+        {project ? (
+          <section className="mb-6 rounded-lg border border-sky-200 bg-sky-50 p-5 dark:border-sky-900 dark:bg-sky-950/30" aria-labelledby="project-task-heading">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-3xl">
+                <p className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
+                  {trackDetails[project.track].label} project · {language.toUpperCase()}
+                </p>
+                <h2 id="project-task-heading" className="mt-2 text-lg font-bold text-sky-950 dark:text-sky-100">Your task</h2>
+                <p className="mt-2 text-sm leading-6 text-sky-900 dark:text-sky-100">{project.task}</p>
+              </div>
+              <Link href={`/quizzes/${project.track}/${project.level}?topic=${encodeURIComponent(project.topicId)}`} className="text-sm font-semibold text-sky-800 underline underline-offset-2 dark:text-sky-200">
+                Return to the topic quiz
+              </Link>
+            </div>
+            <p className="mt-3 text-xs text-sky-800/80 dark:text-sky-200/80">A topic-specific starter is loaded in the editor. Your code runs in your browser.</p>
+          </section>
+        ) : null}
+        {projectError ? <p className="mb-6 rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">{projectError}</p> : null}
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="min-w-0 overflow-hidden rounded-lg border border-stone-300 bg-white shadow-sm dark:border-stone-700 dark:bg-stone-900">
@@ -384,6 +431,10 @@ export default function PlaygroundPage() {
                 <dl className="mt-4 divide-y divide-stone-200 text-sm dark:divide-stone-700">
                   {[["id", "integer"], ["region", "text"], ["product", "text"], ["amount", "real"], ["quarter", "text"]].map(([name, type]) => <div key={name} className="flex justify-between gap-3 py-2"><dt className="font-mono">{name}</dt><dd className="text-stone-500 dark:text-stone-400">{type}</dd></div>)}
                 </dl>
+                <div className="mt-4 border-t border-stone-200 pt-4 dark:border-stone-700">
+                  <h3 className="text-sm font-bold">regional_targets</h3>
+                  <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">region (text), target_amount (real)</p>
+                </div>
                 <div className="mt-5 border-t border-stone-200 pt-4 dark:border-stone-700">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">Try an example</p>
                   <div className="flex flex-wrap gap-2">
