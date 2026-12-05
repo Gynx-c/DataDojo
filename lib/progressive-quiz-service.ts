@@ -45,8 +45,6 @@ export async function recordQuestionAnswer(
   track: Track,
   tier: Level,
   questionId: string,
-  score: number,
-  tierQuestionCount: number,
   chosenAnswer: string | string[],
 ) {
   if (!supabase) return null;
@@ -55,8 +53,6 @@ export async function recordQuestionAnswer(
     track,
     tier,
     questionId,
-    score,
-    tierQuestionCount,
     chosenAnswer,
   });
   return response && "result" in response ? response.result : null;

@@ -195,7 +195,6 @@ function QuizLevelSession() {
 
   const advance = async () => {
     if (!question || !track || !level) return;
-    const finalScore = score;
     if (!reviewMode) {
       const historyEntry = {
         quiz_id: question.id,
@@ -207,7 +206,7 @@ function QuizLevelSession() {
       } as const;
       if (signedIn) {
         try {
-          await recordQuestionAnswer(track, level, question.id, historyEntry.score, questions.length, answer);
+          await recordQuestionAnswer(track, level, question.id, answer);
         } catch (error) {
           recordLocalQuizAnswer(historyEntry);
           setSaveMessage(error instanceof Error ? `Your progress was saved in this browser. ${error.message}` : "Your progress was saved in this browser because we couldn’t reach your account.");
@@ -226,7 +225,7 @@ function QuizLevelSession() {
     if (nextIndex === deliveredQuestions.length && !reviewMode && signedIn && isSupabaseConfigured()) {
       setSavingResult(true);
       try {
-        const saved = await saveQuizResult({ track, level, score: finalScore, total_questions: deliveredQuestions.length });
+        const saved = await saveQuizResult(track, level, deliveredQuestions.map((item) => item.id));
         setSaveMessage(saved ? "Your result was saved to your account." : "Your quiz progress was saved.");
       } catch {
         setSaveMessage("Your quiz progress was saved, but we couldn’t save the session summary.");
