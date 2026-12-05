@@ -6,12 +6,18 @@ create table if not exists public.user_quiz_history (
   tier text not null check (tier in ('beginner', 'intermediate', 'pro')),
   score smallint not null check (score in (0, 1)),
   chosen_answer jsonb,
+  result_pending boolean not null default false,
+  quiz_result_id uuid references public.quiz_results(id) on delete set null,
   completed_at timestamptz not null default now(),
   constraint user_quiz_history_unique_question unique (user_id, quiz_id)
 );
 
 alter table public.user_quiz_history
   add column if not exists chosen_answer jsonb;
+alter table public.user_quiz_history
+  add column if not exists result_pending boolean not null default false;
+alter table public.user_quiz_history
+  add column if not exists quiz_result_id uuid references public.quiz_results(id) on delete set null;
 
 create index if not exists user_quiz_history_user_track_tier_idx
   on public.user_quiz_history (user_id, track, tier, quiz_id);
@@ -248,8 +254,8 @@ begin
   where progress.user_id = active_user and progress.track = p_track
   for update;
 
-  insert into public.user_quiz_history (user_id, quiz_id, track, tier, score, chosen_answer)
-  values (active_user, p_quiz_id, p_track, p_tier, p_score, p_chosen_answer)
+  insert into public.user_quiz_history (user_id, quiz_id, track, tier, score, chosen_answer, result_pending)
+  values (active_user, p_quiz_id, p_track, p_tier, p_score, p_chosen_answer, true)
   on conflict (user_id, quiz_id) do nothing;
   get diagnostics inserted_count = row_count;
 
@@ -279,6 +285,122 @@ begin
   where progress.user_id = active_user and progress.track = p_track;
 
   return query select unlocked_tier, completed_count, score_average, inserted_count = 1;
+end;
+$$;
+
+create or replace function public.record_quiz_result(
+  p_user_id uuid,
+  p_track text,
+  p_tier text,
+  p_question_ids text[]
+)
+returns table(score integer, total_questions integer)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  active_user uuid := p_user_id;
+  standard_prefix text;
+  tier_suffix text;
+  standard_pattern text;
+  topic_pattern text;
+  standard_question_count integer;
+  distinct_topic_count integer;
+  pending_question_count integer;
+  pending_score integer;
+  claimed_question_count integer;
+  new_result_id uuid;
+begin
+  if active_user is null
+    or p_track is null
+    or p_track not in ('sql', 'excel', 'powerbi', 'python', 'statistics', 'data-cleaning')
+    or p_tier is null
+    or p_tier not in ('beginner', 'intermediate', 'pro')
+    or p_question_ids is null
+    or cardinality(p_question_ids) not between 1 and 12
+  then
+    raise exception 'Invalid quiz result payload.';
+  end if;
+
+  standard_prefix := case p_track when 'statistics' then 'stats' when 'data-cleaning' then 'clean' else p_track end;
+  tier_suffix := case p_tier when 'beginner' then 'b' when 'intermediate' then 'i' else 'p' end;
+  standard_pattern := '^' || standard_prefix || '-' || tier_suffix || '-(1[0-2]|[1-9])$';
+  topic_pattern := '^topic-' || p_track || '-[a-z0-9-]+-[1-3]$';
+
+  if exists (
+    select 1
+    from unnest(p_question_ids) as submitted(question_id)
+    where submitted.question_id is null
+      or (
+        submitted.question_id !~ standard_pattern
+        and submitted.question_id !~ topic_pattern
+      )
+  ) then
+    raise exception 'Invalid quiz question ID.';
+  end if;
+
+  if cardinality(p_question_ids) <> (
+    select count(distinct submitted.question_id)::integer
+    from unnest(p_question_ids) as submitted(question_id)
+  ) then
+    raise exception 'Duplicate quiz question IDs are not allowed.';
+  end if;
+
+  select (count(*) filter (where submitted.question_id ~ standard_pattern))::integer,
+         (count(distinct regexp_replace(submitted.question_id, '-[1-3]$', ''))
+           filter (where submitted.question_id ~ topic_pattern))::integer
+    into standard_question_count, distinct_topic_count
+  from unnest(p_question_ids) as submitted(question_id);
+
+  if (standard_question_count > 0 and standard_question_count < cardinality(p_question_ids))
+    or (standard_question_count = 0 and distinct_topic_count <> 1)
+  then
+    raise exception 'Question IDs must belong to one published quiz.';
+  end if;
+
+  perform 1
+  from public.user_quiz_history history
+  where history.user_id = active_user
+    and history.track = p_track
+    and history.tier = p_tier
+    and history.quiz_id = any(p_question_ids)
+    and history.result_pending
+  order by history.quiz_id
+  for update;
+
+  select count(*)::integer, coalesce(sum(history.score)::integer, 0)
+    into pending_question_count, pending_score
+  from public.user_quiz_history history
+  where history.user_id = active_user
+    and history.track = p_track
+    and history.tier = p_tier
+    and history.quiz_id = any(p_question_ids)
+    and history.result_pending;
+
+  if pending_question_count <> cardinality(p_question_ids) then
+    raise exception 'Quiz answers are unavailable or have already been submitted.';
+  end if;
+
+  insert into public.quiz_results (user_id, track, level, score, total_questions)
+  values (active_user, p_track, p_tier, pending_score, pending_question_count)
+  returning id into new_result_id;
+
+  update public.user_quiz_history history
+  set result_pending = false,
+      quiz_result_id = new_result_id
+  where history.user_id = active_user
+    and history.track = p_track
+    and history.tier = p_tier
+    and history.quiz_id = any(p_question_ids)
+    and history.result_pending;
+  get diagnostics claimed_question_count = row_count;
+
+  if claimed_question_count <> pending_question_count then
+    raise exception 'Quiz answers could not be claimed.';
+  end if;
+
+  return query select pending_score, pending_question_count;
 end;
 $$;
 
@@ -357,6 +479,8 @@ revoke all on function public.get_unseen_quiz_ids(text, text, text[]) from publi
 grant execute on function public.get_unseen_quiz_ids(text, text, text[]) to authenticated;
 revoke all on function public.record_quiz_answer(uuid, text, text, text, smallint, integer, jsonb) from public, anon, authenticated;
 grant execute on function public.record_quiz_answer(uuid, text, text, text, smallint, integer, jsonb) to service_role;
+revoke all on function public.record_quiz_result(uuid, text, text, text[]) from public, anon, authenticated;
+grant execute on function public.record_quiz_result(uuid, text, text, text[]) to service_role;
 revoke all on function public.reset_quiz_progress(uuid, text) from public, anon, authenticated;
 grant execute on function public.reset_quiz_progress(uuid, text) to service_role;
 revoke all on function public.get_missed_quiz_ids(text, text) from public;

@@ -1,5 +1,5 @@
 import { createClient, type User } from "@supabase/supabase-js";
-import type { Track } from "@/lib/content";
+import type { Level, Track } from "@/lib/content";
 
 export type ProfileRecord = {
   id: string;
@@ -52,6 +52,17 @@ export function requireSupabase() {
   }
 
   return supabase;
+}
+
+async function enforceAuthActionLimit(action: "login" | "signup" | "password-reset") {
+  const response = await fetch("/api/auth-rate-limit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action }),
+  });
+  if (!response.ok) {
+    throw new Error("That action is temporarily unavailable. Please try again later.");
+  }
 }
 
 export async function postAccountProgress(payload: Record<string, unknown>) {
@@ -112,6 +123,7 @@ export async function createAccount(profile: {
   avatar_url: string;
     emailRedirectTo: string;
 }) {
+  await enforceAuthActionLimit("signup");
   const client = requireSupabase();
   const { data, error } = await client.auth.signUp({
     email: profile.email,
@@ -136,6 +148,7 @@ export async function createAccount(profile: {
 }
 
 export async function signInToAccount(email: string, password: string) {
+  await enforceAuthActionLimit("login");
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw error;
@@ -145,11 +158,21 @@ export async function signInToAccount(email: string, password: string) {
 }
 
 export async function resendSignupConfirmation(email: string) {
+  await enforceAuthActionLimit("signup");
   const client = requireSupabase();
   const { error } = await client.auth.resend({
     email,
     type: "signup",
     options: { emailRedirectTo: getAuthCallbackUrl() },
+  });
+  if (error) throw error;
+}
+
+export async function requestPasswordReset(email: string) {
+  await enforceAuthActionLimit("password-reset");
+  const client = requireSupabase();
+  const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: getAuthCallbackUrl(),
   });
   if (error) throw error;
 }
@@ -317,6 +340,7 @@ export async function requestAccountEmailChange(email: string) {
 }
 
 export async function changeAccountPassword(currentPassword: string, newPassword: string) {
+  await enforceAuthActionLimit("password-reset");
   const client = requireSupabase();
   const { data, error } = await client.auth.getUser();
   if (error) throw error;
@@ -343,13 +367,12 @@ export async function getQuizResults() {
   return (data ?? []) as QuizResult[];
 }
 
-export async function saveQuizResult(result: Omit<QuizResult, "id" | "completed_at">) {
+export async function saveQuizResult(track: Track, level: Level, questionIds: string[]) {
   const response = await postAccountProgress({
     action: "save-quiz-result",
-    track: result.track,
-    level: result.level,
-    score: result.score,
-    totalQuestions: result.total_questions,
+    track,
+    level,
+    questionIds,
   });
   return response !== null;
 }

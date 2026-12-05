@@ -17,6 +17,7 @@ type Limiters = {
 };
 
 let limiters: Limiters | undefined;
+let authLimiters: Limiters | undefined;
 
 function getLimiters(): Limiters {
   if (limiters) return limiters;
@@ -43,6 +44,31 @@ function getLimiters(): Limiters {
   return limiters;
 }
 
+function getAuthLimiters(): Limiters {
+  if (authLimiters) return authLimiters;
+
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new IpRateLimitError();
+
+  const redis = new Redis({ url, token });
+  authLimiters = {
+    perMinute: new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(10, "1 m"),
+      analytics: false,
+      prefix: "datadojo:auth:ip:minute",
+    }),
+    perHour: new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(30, "1 h"),
+      analytics: false,
+      prefix: "datadojo:auth:ip:hour",
+    }),
+  };
+  return authLimiters;
+}
+
 function getClientIp(request: Request): string {
   let forwardedIp: string | null = null;
   if (process.env.NETLIFY) {
@@ -67,6 +93,31 @@ export async function enforceIpWriteLimit(request: Request) {
   let ipKey: string;
   try {
     configuredLimiters = getLimiters();
+    ipKey = hashIp(getClientIp(request), process.env.UPSTASH_REDIS_REST_TOKEN ?? "");
+  } catch (error) {
+    if (error instanceof IpRateLimitError) throw error;
+    throw new IpRateLimitError();
+  }
+
+  for (const limiter of [configuredLimiters.perMinute, configuredLimiters.perHour]) {
+    let result: Awaited<ReturnType<typeof limiter.limit>>;
+    try {
+      result = await limiter.limit(ipKey);
+    } catch {
+      throw new IpRateLimitError();
+    }
+    if (!result.success) {
+      throw new IpRateLimitError(Math.max(1, Math.ceil((result.reset - Date.now()) / 1000)));
+    }
+  }
+
+}
+
+export async function enforceIpAuthLimit(request: Request) {
+  let configuredLimiters: Limiters;
+  let ipKey: string;
+  try {
+    configuredLimiters = getAuthLimiters();
     ipKey = hashIp(getClientIp(request), process.env.UPSTASH_REDIS_REST_TOKEN ?? "");
   } catch (error) {
     if (error instanceof IpRateLimitError) throw error;

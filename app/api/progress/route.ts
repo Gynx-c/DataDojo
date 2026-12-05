@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { challenges } from "@/lib/challenges";
-import { getTrackLevelQuestions, levelSchema, trackSchema } from "@/lib/content";
+import { getTrackLevelQuestions, levelSchema, trackSchema, type QuizQuestion } from "@/lib/content";
 import { isLearningPathMilestone } from "@/lib/learning-path-milestones";
 import { enforceIpWriteLimit, IpRateLimitError } from "@/lib/server/progress-rate-limit";
 import { authenticateProgressRequest } from "@/lib/server/progress-supabase";
@@ -8,26 +8,41 @@ import { learningTopics } from "@/lib/topic-content";
 
 const challengeIds = new Set(challenges.map((challenge) => challenge.id));
 
+function getPublishedQuestionSet(track: string, tier: string, questionId: string) {
+  const standardQuestions = getTrackLevelQuestions(track, tier);
+  if (standardQuestions.some((question) => question.id === questionId)) return standardQuestions;
+  return learningTopics.find((item) =>
+    item.track === track &&
+    item.level === tier &&
+    item.questions.some((question) => question.id === questionId),
+  )?.questions;
+}
+
+function isCorrectAnswer(question: QuizQuestion, chosenAnswer: string | string[]) {
+  const expected = Array.isArray(question.answer) ? question.answer : [question.answer];
+  const provided = Array.isArray(chosenAnswer) ? chosenAnswer : [chosenAnswer];
+  return expected.length === provided.length &&
+    expected.every((value) => provided.some((entry) => entry.trim().toLowerCase() === value.trim().toLowerCase()));
+}
+
 const writeSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("record-question-answer"),
     track: trackSchema,
     tier: levelSchema,
     questionId: z.string().min(1).max(100),
-    score: z.number().int().min(0).max(1),
     chosenAnswer: z.union([
       z.string().max(2000),
       z.array(z.string().max(500)).max(20),
     ]),
-    tierQuestionCount: z.number().int().min(1).max(12),
   }).strict(),
   z.object({
     action: z.literal("save-quiz-result"),
     track: trackSchema,
     level: levelSchema,
-    score: z.number().int().min(0).max(12),
-    totalQuestions: z.number().int().min(1).max(12),
-  }).refine((value) => value.score <= value.totalQuestions).strict(),
+    questionIds: z.array(z.string().min(1).max(100)).min(1).max(12)
+      .refine((ids) => new Set(ids).size === ids.length),
+  }).strict(),
   z.object({
     action: z.literal("save-challenge-result"),
     challengeId: z.string().refine((id) => challengeIds.has(id)),
@@ -43,20 +58,32 @@ const writeSchema = z.discriminatedUnion("action", [
     completed: z.boolean(),
   }).refine((value) => isLearningPathMilestone(value.track, value.milestoneId)).strict(),
 ]).superRefine((payload, context) => {
-  if (payload.action !== "record-question-answer") return;
-  const standardQuestions = getTrackLevelQuestions(payload.track, payload.tier);
-  const standardQuestion = standardQuestions.some((question) => question.id === payload.questionId);
-  const topic = learningTopics.find((item) =>
-    item.track === payload.track &&
-    item.level === payload.tier &&
-    item.questions.some((question) => question.id === payload.questionId),
+  if (payload.action === "record-question-answer") {
+    if (!getPublishedQuestionSet(payload.track, payload.tier, payload.questionId)) {
+      context.addIssue({
+        code: "custom",
+        path: ["questionId"],
+        message: "Question ID must match a published quiz.",
+      });
+    }
+    return;
+  }
+  if (payload.action !== "save-quiz-result") return;
+  const questionSets = [
+    getTrackLevelQuestions(payload.track, payload.level),
+    ...learningTopics
+      .filter((item) => item.track === payload.track && item.level === payload.level)
+      .map((item) => item.questions),
+  ];
+  const isPublishedSet = questionSets.some((questions) =>
+    payload.questionIds.length === questions.length &&
+    payload.questionIds.every((id) => questions.some((question) => question.id === id)),
   );
-  const expectedQuestionCount = standardQuestion ? standardQuestions.length : topic?.questions.length;
-  if (expectedQuestionCount !== payload.tierQuestionCount) {
+  if (!isPublishedSet) {
     context.addIssue({
       code: "custom",
-      path: ["questionId"],
-      message: "Question ID and question count must match a published quiz.",
+      path: ["questionIds"],
+      message: "Question IDs must belong to one published quiz.",
     });
   }
 });
@@ -143,28 +170,34 @@ export async function POST(request: Request) {
     let result: unknown = null;
     switch (payload.data.action) {
       case "record-question-answer": {
+        const { track, tier, questionId, chosenAnswer } = payload.data;
+        const questionSet = getPublishedQuestionSet(track, tier, questionId);
+        const question = questionSet?.find((item) => item.id === questionId);
+        if (!questionSet || !question) {
+          return Response.json({ error: "Invalid progress request." }, { status: 400 });
+        }
         const { data, error } = await client.rpc("record_quiz_answer", {
           p_user_id: userId,
-          p_track: payload.data.track,
-          p_tier: payload.data.tier,
-          p_quiz_id: payload.data.questionId,
-          p_score: payload.data.score,
-          p_tier_question_count: 12,
-          p_chosen_answer: payload.data.chosenAnswer,
+          p_track: track,
+          p_tier: tier,
+          p_quiz_id: questionId,
+          p_score: isCorrectAnswer(question, chosenAnswer) ? 1 : 0,
+          p_tier_question_count: questionSet.length,
+          p_chosen_answer: chosenAnswer,
         });
         if (error) throw error;
         result = Array.isArray(data) ? data[0] : data;
         break;
       }
       case "save-quiz-result": {
-        const { error } = await client.from("quiz_results").insert({
-          user_id: userId,
-          track: payload.data.track,
-          level: payload.data.level,
-          score: payload.data.score,
-          total_questions: payload.data.totalQuestions,
+        const { data, error } = await client.rpc("record_quiz_result", {
+          p_user_id: userId,
+          p_track: payload.data.track,
+          p_tier: payload.data.level,
+          p_question_ids: payload.data.questionIds,
         });
         if (error) throw error;
+        result = Array.isArray(data) ? data[0] : data;
         break;
       }
       case "save-challenge-result": {
