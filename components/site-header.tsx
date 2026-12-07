@@ -259,7 +259,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
       </div>
 
       {menuOpen ? (
-        <nav id="mobile-navigation-menu" className="border-t border-stone-200 bg-[#f8f5f1] px-4 py-4 dark:border-stone-800 dark:bg-stone-950 xl:hidden">
+        <nav id="mobile-navigation-menu" className="max-h-[calc(100vh-5rem)] overflow-y-auto overscroll-y-contain border-t border-stone-200 bg-[#f8f5f1] px-4 py-4 dark:border-stone-800 dark:bg-stone-950 xl:hidden">
           <div className="flex flex-col gap-5">
             <NavigationLinks standaloneItems={standaloneItems} groups={menuGroups} pathname={pathname} onNavigate={handleNavigation} />
             {activeVariant === "public" ? (
