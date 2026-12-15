@@ -1,8 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { trackDetails, quizBankParsed } from "@/lib/content";
-
 import { BackButton } from "@/components/back-button";
 import { TopicQuizExplorer } from "@/components/topic-quiz-explorer";
+import { createPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = createPageMetadata({
+  title: "Data Skills Quizzes | DataDojo",
+  description: "Practice SQL, Excel, Python, Power BI, statistics, and data cleaning with focused quizzes designed to build useful data skills and confidence at every level.",
+  path: "/quizzes",
+});
 
 export default function QuizzesPage() {
   return (

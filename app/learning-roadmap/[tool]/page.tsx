@@ -1,10 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { roadmapContent } from "@/lib/roadmap-content";
+import { createPageMetadata } from "@/lib/seo";
 
 type ToolRoadmapPageProps = {
   params: Promise<{ tool: string }>;
 };
+
+export async function generateMetadata({ params }: ToolRoadmapPageProps): Promise<Metadata> {
+  const { tool } = await params;
+  const roadmap = roadmapContent.find((entry) => entry.id === tool);
+
+  return createPageMetadata({
+    title: roadmap ? `${roadmap.toolName} Learning Roadmap | DataDojo` : "Data Learning Roadmap | DataDojo",
+    description: "Explore this focused learning roadmap with step-by-step topics, useful resources, and focused practice that builds lasting data skills and confidence today.",
+    path: `/learning-roadmap/${tool}`,
+  });
+}
 
 export function generateStaticParams() {
   return roadmapContent.map((roadmap) => ({ tool: roadmap.id }));
