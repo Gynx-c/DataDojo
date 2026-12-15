@@ -7,6 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "DataDojo",
   description: "Learn SQL, Excel, Python, and other data skills with quizzes, guides, and hands-on practice.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

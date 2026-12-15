@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { roadmapContent } from "@/lib/roadmap-content";
+import { createPageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = createPageMetadata({
+  title: "Data Learning Roadmaps | DataDojo",
+  description: "Follow clear learning roadmaps that connect data skills, guided practice, quizzes, challenges, and projects into a practical sequence for steady progress.",
+  path: "/learning-roadmap",
+});
 
 export default function LearningRoadmapPage() {
   return (

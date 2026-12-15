@@ -1,11 +1,27 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { TrackLevelPicker } from "@/components/track-level-picker";
 import { trackDetails, trackSchema } from "@/lib/content";
+import { createPageMetadata } from "@/lib/seo";
 
 type TrackPageProps = {
   params: Promise<{ track: string }>;
 };
+
+export async function generateMetadata({ params }: TrackPageProps): Promise<Metadata> {
+  const { track: trackParam } = await params;
+  const parsedTrack = trackSchema.safeParse(trackParam);
+  const title = parsedTrack.success
+    ? `${trackDetails[parsedTrack.data].label} Quizzes | DataDojo`
+    : "Data Skills Quizzes | DataDojo";
+
+  return createPageMetadata({
+    title,
+    description: "Choose a beginner, intermediate, or advanced quiz level to practice focused questions, receive clear explanations, and build useful data skills today.",
+    path: `/quizzes/${trackParam}`,
+  });
+}
 
 export default async function QuizTrackPage({ params }: TrackPageProps) {
   const { track: trackParam } = await params;
