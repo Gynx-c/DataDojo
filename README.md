@@ -1,50 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DataDojo
 
-## Getting Started
+DataDojo is a data-skills learning workspace for people learning practical analytics. It combines short quizzes, guided learning paths, scenario-based challenges, sample datasets, and browser-based tools so learners can practice SQL, Excel, Power BI / DAX, Python, statistics, and data cleaning in one place.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Topic and tier quizzes with explanations, review, and saved progress.
+- Guided learning roadmaps and milestone checklists.
+- SQL, Python, and spreadsheet-oriented practice challenges.
+- Sample dataset previews and CSV downloads.
+- Browser tools for CSV inspection, formula conversion, and SQL/Python practice.
+- Guest progress stored in the browser; account progress can sync through Supabase.
+- Dashboard, achievements, and account settings.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The project is intended for learners and people practicing entry-level data analysis workflows. It is an educational practice app, not a production data-analysis or execution environment.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Technology
 
-## Progressive quiz progress
+- Next.js App Router, React, TypeScript, and Tailwind CSS.
+- Supabase Auth, Postgres, and Storage for account-backed features.
+- Upstash Redis for shared IP-based write rate limiting.
+- ESLint and Node's built-in test runner.
 
-Account profiles, profile-picture storage, account email synchronization, quiz history, and tier progress use Supabase. In the Supabase SQL Editor, run `supabase/schema.sql` first, then run `supabase/progressive_quizzes.sql`. If the schema was already set up, rerun the updated `supabase/schema.sql` to create the avatar bucket and policies and keep profile email synchronized after a confirmed email change. The migration creates question-level history (including the selected answer), per-tool tier progress, reset logs, and the RPCs used to fetch unseen questions and record answers. If progressive quiz progress was already set up, rerun the updated `supabase/progressive_quizzes.sql` to add answer-claim tracking and update the answer and quiz-result RPCs. Quiz correctness is computed against the published question bank, and session summaries can only claim the authenticated user's newly recorded answers once. It enforces a limit of 60 account-backed writes per account per hour across quiz answers, quiz results, challenge results, and progress resets. Direct authenticated writes to progress tables and write RPCs are revoked; only the server-side API can write using the service-role key.
+The browser playground loads SQL.js, Pyodide, and CodeMirror from cdnjs/jsDelivr. Using those playground features requires a network connection to those CDNs.
 
-Account-backed writes go through the Next.js `/api/progress` route so the app can also enforce a shared per-IP limit (120 writes per minute and 600 per hour). This requires an Upstash Redis REST database. Set `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, and `SUPABASE_SERVICE_ROLE_KEY` in local `.env.local` and in the deployment provider's server-side environment variables. Never expose the service-role key to browser code or use a `NEXT_PUBLIC_` prefix. The route validates the caller's Supabase access token, uses the verified account ID for writes, and uses trusted client-IP headers supplied by Netlify or Vercel. It hashes IPs before using them as rate-limit keys and fails closed if the rate-limit service or trusted IP header is unavailable. The Next.js route and Upstash limiter are portable between Netlify and Vercel. This IP limit applies to progress writes; sign-up and sign-in continue to rely on Supabase Auth's rate limits.
+## Prerequisites
 
-The home page includes a separate, progress-driven swimlane roadmap for SQL, Excel, Power BI, Python, Statistics, and Data Cleaning. It links to existing quiz questions and challenges, locks items behind prerequisites, and derives completion from existing quiz/challenge history; it does not write to the manual checklist's progress store. The `/roadmaps` page remains the independently checkable four-step learning-path checklist; signed-in learners sync its milestones to `learning_path_progress`, while guests and signed-out learners save them in the current browser. The table and its account-write rate-limit trigger are created by `supabase/progressive_quizzes.sql`.
+- Node.js 20.9 or later.
+- npm (the repository includes `package-lock.json`; use npm to install dependencies).
+- A Supabase project for account-backed progress.
+- An Upstash Redis REST database for account-backed write rate limiting.
 
-All three difficulty tiers are available at any time. Progress automatically records the highest tier attempted and advances when at least 80% of a tier's questions have been completed; this is informational and does not restrict selection. Each question is stored once per account, and the unseen-question RPC checks only the IDs in the selected tier's candidate pool. Guests use browser storage for the same no-repeat, pause/resume, review-missed, export, and reset behavior; guest progress does not sync across devices.
+Guest learning features can be explored without configuring Supabase, but account creation and cloud-saved progress require the services above.
 
-The dashboard's **Reset quiz progress** controls can reset one tool or all quiz progress. They require typing `RESET`; earned badges and challenge records are retained, and account resets are timestamped in `progress_reset_log`.
+## Local setup
 
-The `/quizzes` page includes searchable topic quizzes and linked Playground projects for SQL, Excel, Power BI / DAX, Python, Statistics, and Data Cleaning. Topic quizzes have three questions each and share the existing browser/account progress history. Re-run `supabase/progressive_quizzes.sql` to update the account-write function so it accepts the published topic question IDs and their three-question sets.
+1. Install the locked dependencies:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```sh
+   npm ci
+   ```
 
-## Learn More
+2. Create a local environment file:
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. Replace the placeholders in `.env.local` with values from your own development Supabase and Upstash projects. Keep server-only credentials private; do not commit `.env.local` or expose the Supabase service-role key in browser code.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. In the Supabase SQL Editor, run `supabase/schema.sql` first and then `supabase/progressive_quizzes.sql`. If an existing project has an older schema, follow the migration notes in those SQL files and the relevant sections below.
 
-## Deploy on Vercel
+5. Start the development server:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```sh
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   Open `http://localhost:3000`.
+
+### Environment variables
+
+`.env.example` contains placeholders only. Configure these values in `.env.local` for local development and in the deployment provider's environment settings for production:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase publishable/anon key used by the browser client. |
+| `NEXT_PUBLIC_APP_URL` | Canonical application origin and auth redirect origin; use the local origin for development and the exact HTTPS site origin in production. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key used for account-backed progress writes. Never prefix it with `NEXT_PUBLIC_`. |
+| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST endpoint used for IP-based rate limits. |
+| `UPSTASH_REDIS_REST_TOKEN` | Server-only Upstash REST token. |
+
+The service-role and Upstash credentials must only be available to server-side code. Do not paste credentials into issues, screenshots, logs, or source files.
+
+## Database and progress behavior
+
+Account-backed writes use the Next.js `/api/progress` route. The route validates the caller's Supabase access token, validates published quiz/challenge identifiers, and applies IP- and account-based write limits. IP addresses are hashed before being used as rate-limit keys. In production, the rate limiter expects trusted client-IP headers from a supported deployment provider and fails closed if rate limiting cannot be enforced.
+
+The SQL setup creates the profile, quiz, challenge, and learning-path tables and policies. If progressive quiz features were already installed, rerun the documented SQL setup when adopting schema updates. Review the SQL scripts before applying them to a production database.
+
+Guest quiz, challenge, and learning-path progress is stored in the current browser and does not sync across devices. The dashboard's reset controls require typing `RESET`; earned badges and challenge records are retained.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Run the local development server. |
+| `npm run build` | Create an optimized production build. |
+| `npm start` | Serve the production build locally. |
+| `npm run lint` | Run ESLint. |
+| `npx tsc --noEmit` | Run the TypeScript type check. |
+| `node --test lib/formula-converter.test.js` | Run the current unit tests. |
+
+There is no `npm test` script or end-to-end test suite configured at this time.
+
+## Data sources and third-party assets
+
+The practice questions, challenge scenarios, and dataset examples are maintained in the application source. The repository does not currently include a separate data-source or asset attribution register. Before redistribution, verify the origin and permitted use of all question text, sample data, fonts, icons, and other visual assets. The browser playground also depends on third-party CDN-hosted libraries; see the project dependencies and application source for the packages and CDN URLs in use.
+
+## Limitations and future work
+
+- Cloud progress and account features need separately configured Supabase and Upstash services.
+- Guest progress is browser-local and can be lost when browser storage is cleared.
+- Automated end-to-end coverage and a dedicated security scanning workflow are not configured.
+- Content, dataset, and asset provenance should be documented before public distribution.
+
+## License
+
+This project is licensed under the MIT License; see [LICENSE](./LICENSE). Third-party dependencies and materials remain subject to their own licenses and terms.
