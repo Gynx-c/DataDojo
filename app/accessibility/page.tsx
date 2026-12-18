@@ -31,10 +31,7 @@ export default function AccessibilityPage() {
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Report an issue</h2>
             <p className="mt-3">
-              If you encounter an accessibility problem, email <a className="font-semibold underline underline-offset-4" href="mailto:support@example.com">support@example.com</a>. Include the page URL, the device and browser you used, and a description of the issue.
-            </p>
-            <p className="mt-3">
-              This is a demo email address and is not a live support inbox. A real support address has not been set up yet.
+              DataDojo does not yet have a live accessibility reporting channel. A working contact method will be published here when one is available.
             </p>
           </section>
         </div>

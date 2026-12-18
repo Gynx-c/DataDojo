@@ -44,10 +44,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Requesting deletion</h2>
             <p className="mt-3">
-              To request deletion of your account or Supabase-stored account data, email <a className="font-semibold underline underline-offset-4" href="mailto:support@example.com">support@example.com</a>. Include the email address associated with your account so the request can be identified.
-            </p>
-            <p className="mt-3">
-              This is currently a demo support address, not a live support inbox. It is shown until a real DataDojo support address is set up.
+              DataDojo does not yet have a live support inbox or account-deletion request process. Do not create an account with information you may need removed; a working contact method will be published here when one is available.
             </p>
           </section>
         </div>

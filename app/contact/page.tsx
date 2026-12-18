@@ -15,14 +15,10 @@ export default function ContactPage() {
         </h1>
         <div className="mt-8 space-y-6 text-base leading-7 text-stone-600 dark:text-stone-300">
           <p>
-            For questions about DataDojo, account access, or a request to delete account data, email{" "}
-            <a className="font-semibold underline underline-offset-4" href="mailto:support@example.com">support@example.com</a>.
+            DataDojo does not yet have a live support inbox or contact form. A working contact method will be published here when one is available.
           </p>
           <p>
-            This is a demo email address and is not a live support inbox. A real support address has not been set up yet. DataDojo does not currently provide a support ticket system or contact form.
-          </p>
-          <p>
-            For account deletion requests, include the email address associated with your DataDojo account so the request can be identified.
+            Do not send personal or account information through public GitHub issues. Account-deletion requests cannot currently be received or processed.
           </p>
         </div>
       </article>
