@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { SavedItemsSection } from "@/components/saved-items-section";
 import { StreakCalendar } from "@/components/streak-calendar";
 import { getLevelDisplayName, getQuizQuestionPrompt, getTrackDisplayName, trackDetails, type Track } from "@/lib/content";
 import { getAchievements } from "@/lib/achievements";
@@ -291,6 +292,8 @@ export default function DashboardPage() {
             </div>
           </div>
         </section>
+
+        <SavedItemsSection />
 
         <section className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]" aria-label="Learning analytics">
           <div className="rounded-[28px] border border-stone-200 bg-white/80 p-6 shadow-[0_20px_60px_rgba(17,17,17,0.06)] dark:border-stone-700 dark:bg-stone-900/80">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { ContentSearchField } from "@/components/content-search-field";
 import { isGuestMode, setGuestMode } from "@/lib/guest";
 import { signOut, supabase } from "@/lib/supabase";
 
@@ -26,6 +27,7 @@ const navigationGroups: NavigationGroup[] = [
     label: "Learn",
     items: [
       { href: "/quizzes", label: "Quizzes", icon: "quiz" },
+      { href: "/search", label: "Search", icon: "search" },
       { href: "/roadmaps", label: "My Progress", icon: "progress" },
       { href: "/learning-roadmap", label: "Learning Roadmap", icon: "roadmap" },
       { href: "/datadojo-overview.txt", label: "Download site guide", icon: "guide", download: true },
@@ -57,6 +59,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const desktopNavRef = useRef<HTMLElement>(null);
   const activeDropdownTriggerRef = useRef<HTMLButtonElement>(null);
   const activeVariant = variant ?? (pathname === "/" && isLoggedIn !== true ? "public" : "app");
@@ -163,6 +166,10 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
             </div>
           </div>
         </Link>
+
+        <div className="mx-3 hidden min-w-0 max-w-[16rem] flex-1 xl:block">
+          <ContentSearchField variant="header" query={searchQuery} onQueryChange={setSearchQuery} />
+        </div>
 
         {activeVariant === "app" || activeVariant === "public" ? (
           <nav ref={desktopNavRef} className="hidden items-center gap-1 xl:flex">
@@ -374,6 +381,8 @@ function NavIcon({ name, className = "" }: { name: string; className?: string })
       return <svg {...sharedProps}><path d="m3 10 9-7 9 7" /><path d="M5 9v12h14V9M9 21v-7h6v7" /></svg>;
     case "quiz":
       return <svg {...sharedProps}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h3m-3 4 2 2 4-4" /></svg>;
+    case "search":
+      return <svg {...sharedProps}><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>;
     case "progress":
       return <svg {...sharedProps}><path d="M4 19V5m0 14h17" /><path d="m7 15 4-4 3 2 6-7" /></svg>;
     case "roadmap":

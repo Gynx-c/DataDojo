@@ -1,5 +1,6 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Level, Track } from "@/lib/content";
+import type { SavedItem, SavedItemType } from "@/lib/saved-items";
 
 export type ProfileRecord = {
   id: string;
@@ -28,6 +29,8 @@ export type LearningPathProgressRecord = {
   track: Track;
   milestone_id: string;
 };
+
+export type SavedItemRecord = SavedItem;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -386,6 +389,46 @@ export async function getChallengeResults() {
 
   if (error) throw error;
   return (data ?? []) as ChallengeResult[];
+}
+
+export async function getSavedItems() {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("saved_items")
+    .select("item_type, item_id, created_at")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as SavedItemRecord[];
+}
+
+export async function saveSavedItem(itemType: SavedItemType, itemId: string) {
+  const client = requireSupabase();
+  const { data, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!data.user) throw new Error("Sign in to save items to your account.");
+
+  const { error } = await client
+    .from("saved_items")
+    .upsert(
+      { user_id: data.user.id, item_type: itemType, item_id: itemId },
+      { onConflict: "user_id,item_type,item_id", ignoreDuplicates: true },
+    );
+  if (error) throw error;
+}
+
+export async function removeSavedItem(itemType: SavedItemType, itemId: string) {
+  const client = requireSupabase();
+  const { data, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!data.user) throw new Error("Sign in to manage items saved to your account.");
+
+  const { error } = await client
+    .from("saved_items")
+    .delete()
+    .eq("user_id", data.user.id)
+    .eq("item_type", itemType)
+    .eq("item_id", itemId);
+  if (error) throw error;
 }
 
 export async function getLearningPathProgress() {

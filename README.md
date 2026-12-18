@@ -5,6 +5,8 @@ DataDojo is a data-skills learning workspace for people learning practical analy
 ## Features
 
 - Topic and tier quizzes with explanations, review, and saved progress.
+- Global search across quizzes, challenges, and sample datasets.
+- Shareable quiz-question and challenge URLs, plus saved-item bookmarks.
 - Guided learning roadmaps and milestone checklists.
 - SQL, Python, and spreadsheet-oriented practice challenges.
 - Sample dataset previews and CSV downloads.
@@ -48,7 +50,7 @@ Guest learning features can be explored without configuring Supabase, but accoun
 
 3. Replace the placeholders in `.env.local` with values from your own development Supabase and Upstash projects. Keep server-only credentials private; do not commit `.env.local` or expose the Supabase service-role key in browser code.
 
-4. In the Supabase SQL Editor, run `supabase/schema.sql` first and then `supabase/progressive_quizzes.sql`. If an existing project has an older schema, follow the migration notes in those SQL files and the relevant sections below.
+4. In the Supabase SQL Editor, run `supabase/schema.sql` first and then `supabase/progressive_quizzes.sql`. For an existing project, run `supabase/saved_items.sql` to add the saved-items table and its ownership policies. Follow the migration notes in those SQL files before applying schema changes.
 
 5. Start the development server:
 
@@ -77,9 +79,9 @@ The service-role and Upstash credentials must only be available to server-side c
 
 Account-backed writes use the Next.js `/api/progress` route. The route validates the caller's Supabase access token, validates published quiz/challenge identifiers, and applies IP- and account-based write limits. IP addresses are hashed before being used as rate-limit keys. In production, the rate limiter expects trusted client-IP headers from a supported deployment provider and fails closed if rate limiting cannot be enforced.
 
-The SQL setup creates the profile, quiz, challenge, and learning-path tables and policies. If progressive quiz features were already installed, rerun the documented SQL setup when adopting schema updates. Review the SQL scripts before applying them to a production database.
+The SQL setup creates the profile, quiz, challenge, learning-path, and saved-items tables and policies. Saved items are private to the owning account through row-level security. If progressive quiz features were already installed, rerun the documented SQL setup when adopting schema updates. Review the SQL scripts before applying them to a production database.
 
-Guest quiz, challenge, and learning-path progress is stored in the current browser and does not sync across devices. The dashboard's reset controls require typing `RESET`; earned badges and challenge records are retained.
+Guest quiz, challenge, learning-path progress, and saved items are stored in the current browser and do not sync across devices. Signed-in bookmarks sync through Supabase. The dashboard's reset controls require typing `RESET`; earned badges and challenge records are retained.
 
 ## Commands
 
