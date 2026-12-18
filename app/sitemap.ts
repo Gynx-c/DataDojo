@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
 import { challenges } from "@/lib/challenges";
-import { levelDetails, trackDetails } from "@/lib/content";
+import { levelDetails, quizBankParsed, trackDetails } from "@/lib/content";
 import { roadmapContent } from "@/lib/roadmap-content";
 import { absoluteUrl } from "@/lib/seo";
 
 const staticRoutes = [
   "/",
   "/quizzes",
+  "/search",
   "/challenges",
   "/datasets",
   "/learning-roadmap",
@@ -41,6 +42,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   );
 
+  const questionEntries = Object.entries(quizBankParsed).flatMap(([track, levels]) =>
+    Object.entries(levels).flatMap(([level, questions]) =>
+      questions.map((question) => ({
+        url: absoluteUrl(`/quizzes/${track}/${level}/${question.id}`),
+        lastModified: new Date(),
+        changeFrequency: "monthly" as const,
+        priority: 0.5,
+      })),
+    ),
+  );
+
   const challengeEntries = challenges.map((challenge) => ({
     url: absoluteUrl(`/challenges/${challenge.id}`),
     lastModified: new Date(),
@@ -55,5 +67,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.6,
   }));
 
-  return [...staticEntries, ...trackEntries, ...levelEntries, ...challengeEntries, ...roadmapEntries];
+  return [...staticEntries, ...trackEntries, ...levelEntries, ...questionEntries, ...challengeEntries, ...roadmapEntries];
 }

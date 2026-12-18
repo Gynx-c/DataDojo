@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ShojiIntro } from "@/components/japanese-theme";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SavedItemsProvider } from "@/components/saved-items-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +25,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="flex min-h-screen flex-col text-[color:var(--foreground)]">
         <ShojiIntro />
         <SiteHeader />
-        <div className="flex-1">{children}</div>
+        <SavedItemsProvider>
+          <div className="flex-1">{children}</div>
+        </SavedItemsProvider>
         <SiteFooter />
       </body>
     </html>

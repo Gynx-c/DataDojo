@@ -1,75 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BackButton } from "@/components/back-button";
+import { datasets, type Dataset } from "@/lib/datasets";
+import { BookmarkButton } from "@/components/bookmark-button";
 
-type Dataset = {
-  id: string;
-  title: string;
-  industry: string;
-  format: string;
-  description: string;
-  columns: string[];
-  rows: Array<Array<string | number>>;
-};
+type SortOrder = "newest" | "topic" | "alphabetical";
 
-const datasets: Dataset[] = [
-  {
-    id: "retail-sales",
-    title: "Retail sales snapshot",
-    industry: "E-commerce",
-    format: "CSV",
-    description: "Sales amounts, products, regions, and quarters from a small shop.",
-    columns: ["order_id", "region", "product", "amount", "quarter"],
-    rows: [[1001, "North", "Laptop", 1200, "Q1"], [1002, "South", "Monitor", 450, "Q1"], [1003, "West", "Laptop", 1640, "Q2"], [1004, "North", "Keyboard", 120, "Q2"], [1005, "South", "Laptop", 980, "Q2"]],
-  },
-  {
-    id: "hr-attrition",
-    title: "Employee retention sample",
-    industry: "Human resources",
-    format: "CSV",
-    description: "Sample employee tenure, departments, satisfaction, and whether employees left.",
-    columns: ["employee_id", "department", "tenure_years", "satisfaction", "attrition"],
-    rows: [[201, "Sales", 1.2, 2, "Yes"], [202, "Engineering", 5.8, 4, "No"], [203, "Support", 2.1, 3, "No"], [204, "Sales", 0.7, 1, "Yes"], [205, "Finance", 7.4, 4, "No"]],
-  },
-  {
-    id: "lending-trends",
-    title: "Bank lending trends",
-    industry: "Finance",
-    format: "CSV",
-    description: "Sample loan applications with loan amounts, interest rates, terms, and decisions.",
-    columns: ["loan_id", "segment", "principal", "apr", "term_months", "status"],
-    rows: [[301, "Personal", 8000, 8.4, 36, "Approved"], [302, "Auto", 18500, 6.2, 60, "Approved"], [303, "Small business", 42000, 11.1, 48, "Review"], [304, "Personal", 3500, 14.2, 24, "Declined"], [305, "Auto", 22000, 5.9, 72, "Approved"]],
-  },
-  {
-    id: "web-funnel",
-    title: "Website funnel analysis",
-    industry: "Marketing",
-    format: "CSV",
-    description: "Daily visits, sign-ups, and purchases from different marketing channels.",
-    columns: ["date", "channel", "sessions", "signups", "purchases"],
-    rows: [["2026-05-01", "Search", 1200, 96, 31], ["2026-05-01", "Email", 540, 81, 42], ["2026-05-02", "Social", 980, 49, 12], ["2026-05-02", "Search", 1320, 105, 38], ["2026-05-03", "Email", 610, 91, 47]],
-  },
-  {
-    id: "inventory-health",
-    title: "Inventory health",
-    industry: "Operations",
-    format: "CSV",
-    description: "How much stock is available, when to reorder, and how long suppliers take to deliver.",
-    columns: ["sku", "category", "on_hand", "reorder_at", "lead_days"],
-    rows: [["A-104", "Audio", 18, 20, 9], ["B-228", "Office", 74, 30, 5], ["C-019", "Computer", 6, 12, 14], ["D-510", "Audio", 42, 15, 7], ["E-332", "Office", 11, 18, 4]],
-  },
-  {
-    id: "support-queue",
-    title: "Customer support queue",
-    industry: "Support",
-    format: "CSV",
-    description: "Support requests, their response and resolution times, and customer ratings.",
-    columns: ["ticket_id", "issue", "priority", "first_response_min", "resolution_hr", "csat"],
-    rows: [[501, "Billing", "High", 12, 2.4, 5], [502, "Login", "Medium", 38, 5.1, 4], [503, "Delivery", "Low", 95, 22, 3], [504, "Billing", "Medium", 24, 3.2, 5], [505, "Technical", "High", 8, 1.7, 4]],
-  },
-];
+function getLocationValues(dataset: Dataset) {
+  const locationColumnIndex = dataset.columns.findIndex((column) => ["country", "region"].includes(column.toLowerCase()));
+  if (locationColumnIndex < 0) return [];
+
+  const column = dataset.columns[locationColumnIndex].toLowerCase();
+  return Array.from(new Set(dataset.rows.map((row) => `${column}:${row[locationColumnIndex]}`)));
+}
 
 function downloadCsv(dataset: Dataset) {
   const escapeCsv = (value: string | number) => `"${String(value).replaceAll('"', '""')}"`;
@@ -85,11 +30,22 @@ function downloadCsv(dataset: Dataset) {
 export default function DatasetsPage() {
   const [search, setSearch] = useState("");
   const [openDataset, setOpenDataset] = useState<string | null>(null);
-  const filteredDatasets = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-    if (!normalizedSearch) return datasets;
-    return datasets.filter((dataset) => `${dataset.title} ${dataset.industry} ${dataset.description}`.toLowerCase().includes(normalizedSearch));
-  }, [search]);
+  const [topic, setTopic] = useState("all");
+  const [location, setLocation] = useState("all");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const topics = Array.from(new Set(datasets.map((dataset) => dataset.industry))).sort((a, b) => a.localeCompare(b));
+  const locations = Array.from(new Set(datasets.flatMap(getLocationValues))).sort((a, b) => a.localeCompare(b));
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredDatasets = datasets.filter((dataset) => {
+    const matchesSearch = !normalizedSearch || `${dataset.title} ${dataset.industry} ${dataset.description}`.toLowerCase().includes(normalizedSearch);
+    const matchesTopic = topic === "all" || dataset.industry === topic;
+    const matchesLocation = location === "all" || getLocationValues(dataset).includes(location);
+    return matchesSearch && matchesTopic && matchesLocation;
+  }).sort((first, second) => {
+    if (sortOrder === "topic") return first.industry.localeCompare(second.industry) || first.title.localeCompare(second.title);
+    if (sortOrder === "alphabetical") return first.title.localeCompare(second.title);
+    return datasets.indexOf(second) - datasets.indexOf(first);
+  });
 
   return (
     <main className="min-h-screen bg-[color:var(--background)] px-4 py-10 text-[color:var(--foreground)] sm:px-6 lg:px-8">
@@ -110,13 +66,41 @@ export default function DatasetsPage() {
           </label>
         </header>
 
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          <label className="text-sm font-semibold">
+            Topic
+            <select value={topic} onChange={(event) => setTopic(event.target.value)} className="mt-1.5 w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-stone-700 dark:bg-stone-900">
+              <option value="all">All topics</option>
+              {topics.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Country / region
+            <select value={location} onChange={(event) => setLocation(event.target.value)} className="mt-1.5 w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-stone-700 dark:bg-stone-900">
+              <option value="all">All locations</option>
+              {locations.map((item) => {
+                const [field, value] = item.split(":");
+                return <option key={item} value={item}>{value} ({field})</option>;
+              })}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Sort by
+            <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as SortOrder)} className="mt-1.5 w-full rounded-md border border-stone-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-stone-700 dark:bg-stone-900">
+              <option value="newest">Newest (catalog order)</option>
+              <option value="topic">Topic</option>
+              <option value="alphabetical">Alphabetical</option>
+            </select>
+          </label>
+        </div>
+
         <p className="mb-4 text-xs font-medium text-stone-500 dark:text-stone-400" aria-live="polite">{filteredDatasets.length} {filteredDatasets.length === 1 ? "dataset" : "datasets"}</p>
         {filteredDatasets.length ? (
           <div className="divide-y divide-stone-300 border-y border-stone-300 dark:divide-stone-700 dark:border-stone-700">
             {filteredDatasets.map((dataset) => {
               const isOpen = openDataset === dataset.id;
               return (
-                <article key={dataset.id} className="py-5">
+                <article key={dataset.id} id={dataset.id} className="py-5">
                   <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -127,6 +111,7 @@ export default function DatasetsPage() {
                       <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">{dataset.description}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                      <BookmarkButton itemType="dataset" itemId={dataset.id} title={dataset.title} />
                       <button type="button" aria-expanded={isOpen} onClick={() => setOpenDataset(isOpen ? null : dataset.id)} className="rounded-md border border-stone-300 px-3 py-2 text-sm font-semibold hover:border-stone-500 dark:border-stone-700">
                         {isOpen ? "Close preview" : "Preview data"}
                       </button>

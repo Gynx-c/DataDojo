@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { BookmarkButton } from "@/components/bookmark-button";
+import { useEffect, useMemo, useState } from "react";
 import { BackButton } from "@/components/back-button";
 import { challenges } from "@/lib/challenges";
 import { getLocalCompletedChallengeIds } from "@/lib/progressive-quizzes";
@@ -12,6 +13,9 @@ export default function ChallengesPage() {
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [toolFilter, setToolFilter] = useState("all");
+  const [difficultyFilter, setDifficultyFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
 
   useEffect(() => {
     let active = true;
@@ -31,7 +35,30 @@ export default function ChallengesPage() {
     return () => { active = false; };
   }, []);
 
-  const availableChallenges = loadError ? [] : challenges.filter((challenge) => !completedIds.includes(challenge.id));
+  const unfinishedChallenges = useMemo(
+    () => loadError ? [] : challenges.filter((challenge) => !completedIds.includes(challenge.id)),
+    [loadError, completedIds],
+  );
+  const availableChallenges = useMemo(() => {
+    const filtered = unfinishedChallenges.filter((challenge) => {
+      const toolMatches = toolFilter === "all"
+        || (toolFilter === "SQL" && challenge.tool === "SQL")
+        || (toolFilter === "Excel" && challenge.tool === "Excel")
+        || (toolFilter === "Power BI" && challenge.tool.toLowerCase().includes("power bi"))
+        || (toolFilter === "Other" && !["SQL", "Excel"].includes(challenge.tool) && !challenge.tool.toLowerCase().includes("power bi"));
+      return toolMatches && (difficultyFilter === "all" || challenge.difficulty === difficultyFilter);
+    });
+
+    return filtered.sort((first, second) => {
+      if (sortOrder === "alphabetical") return first.title.localeCompare(second.title);
+      if (sortOrder === "difficulty") {
+        const difficultyOrder = ["Beginner", "Intermediate", "Advanced"];
+        return difficultyOrder.indexOf(first.difficulty) - difficultyOrder.indexOf(second.difficulty)
+          || first.title.localeCompare(second.title);
+      }
+      return challenges.indexOf(second) - challenges.indexOf(first);
+    });
+  }, [unfinishedChallenges, toolFilter, difficultyFilter, sortOrder]);
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
@@ -63,26 +90,61 @@ export default function ChallengesPage() {
         </div>
       </div>
 
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          Tool
+          <select value={toolFilter} onChange={(event) => setToolFilter(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-slate-700 dark:bg-slate-900">
+            <option value="all">All tools</option>
+            <option>SQL</option>
+            <option>Excel</option>
+            <option>Power BI</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          Difficulty
+          <select value={difficultyFilter} onChange={(event) => setDifficultyFilter(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-slate-700 dark:bg-slate-900">
+            <option value="all">All levels</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </label>
+        <label className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+          Sort by
+          <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal dark:border-slate-700 dark:bg-slate-900">
+            <option value="newest">Newest (catalog order)</option>
+            <option value="difficulty">Difficulty</option>
+            <option value="alphabetical">Alphabetical</option>
+          </select>
+        </label>
+      </div>
+      <p className="mb-4 text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
+        {availableChallenges.length} {availableChallenges.length === 1 ? "challenge" : "challenges"}
+      </p>
+
       <div className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-800 dark:border-slate-800">
         {availableChallenges.map((challenge) => (
-          <Link
-            key={challenge.id}
-            href={`/challenges/${challenge.id}`}
-            className="group block py-6 transition hover:bg-white/60 dark:hover:bg-slate-900/60"
-          >
+          <article key={challenge.id} className="py-6 transition hover:bg-white/60 dark:hover:bg-slate-900/60">
             <div className="flex flex-wrap items-start justify-between gap-4 px-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">{challenge.tool} · {challenge.difficulty} · {challenge.duration}</p>
-                <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{challenge.title}</h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">{challenge.goal}</p>
-              </div>
-              <span className="text-sm font-semibold text-emerald-800 transition group-hover:translate-x-1 dark:text-emerald-300">
-                Start challenge →
-              </span>
+              <Link href={`/challenges/${challenge.id}`} className="group min-w-0 flex-1">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">{challenge.tool} · {challenge.difficulty} · {challenge.duration}</p>
+                  <h2 className="mt-3 text-2xl font-bold text-slate-900 dark:text-white">{challenge.title}</h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">{challenge.goal}</p>
+                </div>
+                <span className="mt-3 inline-block text-sm font-semibold text-emerald-800 transition group-hover:translate-x-1 dark:text-emerald-300">
+                  Start challenge →
+                </span>
+              </Link>
+              <BookmarkButton itemType="challenge" itemId={challenge.id} title={challenge.title} />
             </div>
-          </Link>
+          </article>
         ))}
-        {loaded && availableChallenges.length === 0 ? (
+        {loaded && unfinishedChallenges.length > 0 && availableChallenges.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-600 dark:text-slate-300">No challenges match these filters.</p>
+        ) : null}
+        {loaded && unfinishedChallenges.length === 0 ? (
           <div className="py-8 text-center">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">You’ve finished all the challenges.</h2>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Keep learning with a quiz.</p>
