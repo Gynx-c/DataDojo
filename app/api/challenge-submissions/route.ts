@@ -142,7 +142,8 @@ export async function POST(request: Request) {
       throw new Error("Submission store returned no attempt.");
     }
     const alreadyExisted = submission.already_existed === true;
-    const { already_existed: _alreadyExisted, ...record } = submission;
+    const record = { ...submission };
+    delete record.already_existed;
     return Response.json(
       { ok: true, submission: record, alreadyExisted },
       { status: alreadyExisted ? 200 : 201 },
