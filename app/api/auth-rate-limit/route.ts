@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { enforceIpAuthLimit, IpRateLimitError } from "@/lib/server/progress-rate-limit";
+import { readLimitedBody } from "@/lib/server/read-limited-body";
 
 export const runtime = "nodejs";
 
@@ -7,26 +8,6 @@ const authActionSchema = z.object({
   action: z.enum(["login", "signup", "password-reset"]),
 }).strict();
 
-async function readLimitedBody(request: Request, maxBytes: number) {
-  const reader = request.body?.getReader();
-  if (!reader) return { body: "" };
-
-  const decoder = new TextDecoder();
-  let body = "";
-  let byteLength = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) return { body: body + decoder.decode() };
-    byteLength += value.byteLength;
-    if (byteLength > maxBytes) {
-      void reader.cancel().catch((error) => {
-        console.error("Could not cancel oversized auth request body.", error);
-      });
-      return { tooLarge: true as const };
-    }
-    body += decoder.decode(value, { stream: true });
-  }
-}
 
 export async function POST(request: Request) {
   const contentLength = request.headers.get("content-length");

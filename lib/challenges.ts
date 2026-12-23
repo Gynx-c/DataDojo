@@ -1,3 +1,11 @@
+export type ChallengeSubmissionKind =
+  | "sql"
+  | "python"
+  | "dax"
+  | "formula"
+  | "free_text"
+  | "checklist";
+
 export type Challenge = {
   id: string;
   title: string;
@@ -9,11 +17,20 @@ export type Challenge = {
   steps: Array<{ title: string; detail: string }>;
   language: "sql" | "python";
   starterCode: string;
+  /** Version of the prompt/dataset/expected output attempts are judged against. */
+  version: number;
+  submissionKind: ChallengeSubmissionKind;
+  submissionPrompt: string;
+  submissionPlaceholder: string;
 };
 
 export const challenges: Challenge[] = [
   {
     id: "sales-cleanup",
+    version: 1,
+    submissionKind: "sql",
+    submissionPrompt: "Submit your final SQL query. It should return one row per region with the region's total valid sales, highest total first.",
+    submissionPlaceholder: "SELECT region, SUM(amount) AS total_sales\nFROM sales\nWHERE ...\nGROUP BY region\nORDER BY total_sales DESC;",
     title: "Sales cleanup sprint",
     tool: "SQL",
     difficulty: "Beginner",
@@ -31,6 +48,10 @@ export const challenges: Challenge[] = [
   },
   {
     id: "sql-customer-segmentation",
+    version: 1,
+    submissionKind: "sql",
+    submissionPrompt: "Submit your final SQL query. It should return region, product, order count, and revenue for each group, sorted by revenue from highest to lowest.",
+    submissionPlaceholder: "SELECT region, product, COUNT(*) AS orders, SUM(amount) AS revenue\nFROM sales\nGROUP BY region, product\nORDER BY revenue DESC;",
     title: "Customer segmentation SQL",
     tool: "SQL",
     difficulty: "Intermediate",
@@ -48,6 +69,10 @@ export const challenges: Challenge[] = [
   },
   {
     id: "spreadsheet-reconciliation",
+    version: 1,
+    submissionKind: "python",
+    submissionPrompt: "Submit your Python code. Print the variance (actual minus budget) for every category, and make the category that only appears in the actual report easy to spot.",
+    submissionPlaceholder: "# Compare budget and actual, then print each category's variance\n...",
     title: "Spreadsheet reconciliation",
     tool: "Excel",
     difficulty: "Beginner",
@@ -65,6 +90,10 @@ export const challenges: Challenge[] = [
   },
   {
     id: "powerbi-kpi-scorecard",
+    version: 1,
+    submissionKind: "dax",
+    submissionPrompt: "Submit your DAX measures for total revenue, units sold, average order value, and target attainment. Include the calculated KPI values and one sentence on the number that matters most.",
+    submissionPlaceholder: "Total Revenue = SUM(Orders[Amount])\nUnits Sold = ...\nAverage Order Value = ...\nTarget Attainment = ...\n\nKPI values: ...\nWhat matters most: ...",
     title: "Executive KPI scorecard",
     tool: "Power BI / DAX",
     difficulty: "Intermediate",
@@ -82,6 +111,10 @@ export const challenges: Challenge[] = [
   },
   {
     id: "data-cleaning-triage",
+    version: 1,
+    submissionKind: "python",
+    submissionPrompt: "Submit your Python code. Print the cleaned records after normalising IDs and categories and removing missing or repeated rows.",
+    submissionPlaceholder: "# Clean the records, then print the cleaned list\n...",
     title: "Data quality triage",
     tool: "Data Cleaning",
     difficulty: "Intermediate",
@@ -99,6 +132,10 @@ export const challenges: Challenge[] = [
   },
   {
     id: "a-b-test-significance",
+    version: 1,
+    submissionKind: "free_text",
+    submissionPrompt: "Submit both conversion rates, the absolute uplift, and your interpretation: what changed, how certain you are, and what the team should do next.",
+    submissionPlaceholder: "Control conversion: ...\nVariant conversion: ...\nAbsolute uplift: ...\nInterpretation: ...\nNext step: ...",
     title: "A/B conversion check",
     tool: "Statistics",
     difficulty: "Advanced",

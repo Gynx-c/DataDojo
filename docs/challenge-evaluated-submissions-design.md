@@ -1,6 +1,6 @@
 # Evaluated challenge submissions — Stage 1 design proposal
 
-Status: **PROPOSED — awaiting Eyitayomi's confirmation. No migration or feature code has been written yet.**
+Status: **APPROVED by Eyitayomi on 2026-12-23.** Stage 2 (migration + submission capture) is being built on this branch; automated checking, feedback, and repeatable-attempt UI follow in Stages 3–5.
 
 Branch: `feature/evaluated-challenges` (one long-lived branch for all five stages, with a commit per stage; no temporary per-stage branches, and nothing merges to `main` without Eyitayomi's explicit go-ahead).
 

@@ -4,6 +4,7 @@ import { getTrackLevelQuestions, levelSchema, trackSchema, type QuizQuestion } f
 import { isLearningPathMilestone } from "@/lib/learning-path-milestones";
 import { enforceIpWriteLimit, IpRateLimitError } from "@/lib/server/progress-rate-limit";
 import { authenticateProgressRequest } from "@/lib/server/progress-supabase";
+import { readLimitedBody } from "@/lib/server/read-limited-body";
 import { learningTopics } from "@/lib/topic-content";
 
 const challengeIds = new Set(challenges.map((challenge) => challenge.id));
@@ -88,24 +89,6 @@ const writeSchema = z.discriminatedUnion("action", [
   }
 });
 
-async function readLimitedBody(request: Request, maxBytes: number) {
-  const reader = request.body?.getReader();
-  if (!reader) return { body: "" };
-
-  const decoder = new TextDecoder();
-  let body = "";
-  let byteLength = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) return { body: body + decoder.decode() };
-    byteLength += value.byteLength;
-    if (byteLength > maxBytes) {
-      await reader.cancel();
-      return { tooLarge: true as const };
-    }
-    body += decoder.decode(value, { stream: true });
-  }
-}
 
 export const runtime = "nodejs";
 
