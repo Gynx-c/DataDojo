@@ -50,7 +50,7 @@ Guest learning features can be explored without configuring Supabase, but accoun
 
 3. Replace the placeholders in `.env.local` with values from your own development Supabase and Upstash projects. Keep server-only credentials private; do not commit `.env.local` or expose the Supabase service-role key in browser code.
 
-4. In the Supabase SQL Editor, run `supabase/schema.sql` first and then `supabase/progressive_quizzes.sql`. For an existing project, run `supabase/saved_items.sql` to add the saved-items table and its ownership policies. Follow the migration notes in those SQL files before applying schema changes.
+4. In the Supabase SQL Editor, run `supabase/schema.sql` first, then `supabase/progressive_quizzes.sql`, then `supabase/challenge_submissions.sql` for evaluated challenge attempts. For an existing project, also run `supabase/saved_items.sql` to add the saved-items table and its ownership policies. Follow the migration notes in those SQL files before applying schema changes.
 
 5. Start the development server:
 
@@ -77,7 +77,7 @@ The service-role and Upstash credentials must only be available to server-side c
 
 ## Database and progress behavior
 
-Account-backed writes use the Next.js `/api/progress` route. The route validates the caller's Supabase access token, validates published quiz/challenge identifiers, and applies IP- and account-based write limits. IP addresses are hashed before being used as rate-limit keys. In production, the rate limiter expects trusted client-IP headers from a supported deployment provider and fails closed if rate limiting cannot be enforced.
+Account-backed writes use the Next.js `/api/progress` and `/api/challenge-submissions` routes. The routes validate the caller's Supabase access token, validate published quiz/challenge identifiers, and apply IP- and account-based write limits. Challenge submissions are append-only attempts in `challenge_submissions` (learners can read only their own rows); `challenge_results` remains the completion summary. IP addresses are hashed before being used as rate-limit keys. In production, the rate limiter expects trusted client-IP headers from a supported deployment provider and fails closed if rate limiting cannot be enforced.
 
 The SQL setup creates the profile, quiz, challenge, learning-path, and saved-items tables and policies. Saved items are private to the owning account through row-level security. If progressive quiz features were already installed, rerun the documented SQL setup when adopting schema updates. Review the SQL scripts before applying them to a production database.
 

@@ -5,9 +5,34 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { BackButton } from "@/components/back-button";
 import { challenges } from "@/lib/challenges";
+import {
+  getGuestChallengeSubmissions,
+  MAX_SUBMITTED_ANSWER_LENGTH,
+  recordGuestChallengeSubmission,
+  type ChallengeSubmissionRecord,
+} from "@/lib/challenge-submissions";
 import { getLocalCompletedChallengeIds, recordLocalChallengeCompletion } from "@/lib/progressive-quizzes";
 import { hasSignedInUser } from "@/lib/progressive-quiz-service";
-import { getChallengeResults, isSupabaseConfigured, saveChallengeResult } from "@/lib/supabase";
+import {
+  getChallengeResults,
+  getChallengeSubmissions,
+  isSupabaseConfigured,
+  saveChallengeResult,
+  submitChallengeSubmission,
+} from "@/lib/supabase";
+
+function newIdempotencyKey() {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, "0").slice(-12)}`;
+}
+
+function submissionStatusLabel(submission: ChallengeSubmissionRecord) {
+  if (submission.evaluation_mode === "self_assessed") return "Self-assessed";
+  if (submission.evaluation_status === "passed") return "Passed";
+  if (submission.evaluation_status === "failed") return "Not yet";
+  return "Pending check";
+}
 
 export default function ChallengeDetailPage() {
   const params = useParams<{ id: string }>();
@@ -19,6 +44,12 @@ export default function ChallengeDetailPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [submissions, setSubmissions] = useState<ChallengeSubmissionRecord[]>([]);
+  const [submissionsLoaded, setSubmissionsLoaded] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
   const allStepsComplete = useMemo(() => Boolean(challenge?.steps.length) && checkedSteps.length === challenge?.steps.length && checkedSteps.every(Boolean), [challenge, checkedSteps]);
 
   useEffect(() => {
@@ -42,9 +73,16 @@ export default function ChallengeDetailPage() {
         if (hasAccount) {
           const results = await getChallengeResults();
           setCompleted(results.some((result) => result.challenge_id === challenge.id));
+          try {
+            setSubmissions(await getChallengeSubmissions(challenge.id));
+          } catch {
+            setSubmissionMessage("We couldn’t load your saved attempts. You can still use the checklist, and submitting will tell you if attempt saving is set up.");
+          }
         } else {
           setCompleted(getLocalCompletedChallengeIds().includes(challenge.id));
+          setSubmissions(getGuestChallengeSubmissions(challenge.id));
         }
+        setSubmissionsLoaded(true);
       })
       .catch(() => setMessage("Could not check saved challenge history. Refresh the page or check your internet connection."))
       .finally(() => setCompletionChecked(true));
@@ -87,6 +125,43 @@ export default function ChallengeDetailPage() {
     }
   };
 
+  const submitAnswer = async () => {
+    if (!challenge || submitting || !answer.trim()) return;
+    setSubmitting(true);
+    setSubmissionMessage("");
+    try {
+      if (!signedIn || !isSupabaseConfigured()) {
+        const record = recordGuestChallengeSubmission(challenge, answer, checkedSteps);
+        setSubmissions((current) => [record, ...current]);
+        setAnswer("");
+        setSubmissionMessage(`Attempt ${record.attempt_number} saved in this browser. Automated checking is being built, so it is marked pending for now. Sign in to save attempts to your account.`);
+        return;
+      }
+      const record = await submitChallengeSubmission({
+        challengeId: challenge.id,
+        submissionKind: challenge.submissionKind,
+        submittedAnswer: answer.trim(),
+        submissionPayload: { checkedSteps },
+        idempotencyKey,
+      });
+      if (!record) {
+        setSubmissionMessage("Sign in to save your challenge submission to your account.");
+        return;
+      }
+      setSubmissions((current) => [
+        record,
+        ...current.filter((item) => item.id !== record.id),
+      ]);
+      setAnswer("");
+      setIdempotencyKey(newIdempotencyKey());
+      setSubmissionMessage(`Attempt ${record.attempt_number} saved to your account. Automated checking is being built, so it is marked pending for now.`);
+    } catch (error) {
+      setSubmissionMessage(error instanceof Error ? error.message : "We couldn’t save your submission. Check your internet connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (!challenge) {
     return <main className="mx-auto max-w-3xl px-4 py-16"><h1 className="text-2xl font-bold">We couldn’t find that challenge.</h1><BackButton label="← Back to challenges" className="mt-4 inline-block text-sm font-semibold text-emerald-800 dark:text-emerald-300" /></main>;
   }
@@ -99,15 +174,88 @@ export default function ChallengeDetailPage() {
     return <main className="mx-auto max-w-3xl px-4 py-16"><p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{message}</p><BackButton label="← Back to challenges" className="mt-4 inline-block text-sm font-semibold text-emerald-800 dark:text-emerald-300" /></main>;
   }
 
+
+  const submissionPanel = (
+    <section className="mt-10 border-t border-stone-300 pt-7 text-left dark:border-stone-700" aria-labelledby="submit-work-heading">
+      <p className="section-kicker">Your submission</p>
+      <h2 id="submit-work-heading" className="mt-2 text-2xl font-black">Submit your work</h2>
+      <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">{challenge.submissionPrompt}</p>
+      <label htmlFor="challenge-answer" className="mt-5 block text-sm font-semibold">
+        Your {challenge.submissionKind === "free_text" ? "answer" : challenge.submissionKind.toUpperCase()}
+      </label>
+      <textarea
+        id="challenge-answer"
+        value={answer}
+        onChange={(event) => setAnswer(event.target.value)}
+        placeholder={challenge.submissionPlaceholder}
+        maxLength={MAX_SUBMITTED_ANSWER_LENGTH}
+        rows={10}
+        spellCheck={challenge.submissionKind === "free_text"}
+        className="mt-2 w-full rounded-md border border-stone-300 bg-white px-4 py-3 font-mono text-sm leading-6 text-stone-900 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-50"
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => void submitAnswer()}
+          disabled={!answer.trim() || submitting}
+          className="rounded-md bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+        >
+          {submitting ? "Saving attempt..." : "Submit attempt"}
+        </button>
+        <span className="text-xs text-stone-500 dark:text-stone-400">
+          {answer.length.toLocaleString()} / {MAX_SUBMITTED_ANSWER_LENGTH.toLocaleString()} characters
+          {signedIn ? " · saved to your account" : " · saved in this browser"}
+        </span>
+      </div>
+      <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">
+        Automated checking is being built next. For now your attempt is saved as pending, and the checklist above still marks the challenge complete.
+      </p>
+      {submissionMessage ? <p className="mt-3 text-sm text-stone-700 dark:text-stone-200" role="status">{submissionMessage}</p> : null}
+
+      <h3 className="mt-8 text-lg font-bold">Your attempts</h3>
+      {!submissionsLoaded ? (
+        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400" role="status">Loading your attempts...</p>
+      ) : submissions.length === 0 ? (
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">No attempts yet. Your submitted work and its result will appear here.</p>
+      ) : (
+        <ol className="mt-3 divide-y divide-stone-200 border-y border-stone-200 dark:divide-stone-700 dark:border-stone-700">
+          {submissions.map((submission) => (
+            <li key={submission.id} className="py-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">Attempt {submission.attempt_number}</span>
+                <span className="rounded-full border border-stone-300 px-2.5 py-0.5 text-xs font-semibold dark:border-stone-600">
+                  {submissionStatusLabel(submission)}
+                </span>
+                <span className="text-xs text-stone-500 dark:text-stone-400">
+                  {new Date(submission.submitted_at).toLocaleString()}
+                </span>
+              </div>
+              {submission.feedback ? (
+                <p className="mt-2 text-sm leading-6 text-stone-700 dark:text-stone-200">{submission.feedback}</p>
+              ) : null}
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm font-semibold text-emerald-800 dark:text-emerald-300">View submitted work</summary>
+                <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-stone-100 p-3 font-mono text-xs leading-5 text-stone-800 dark:bg-stone-900 dark:text-stone-100">{submission.submitted_answer}</pre>
+              </details>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+
   if (completed) {
     return (
       <main className="min-h-screen bg-[color:var(--background)] px-4 py-16 text-[color:var(--foreground)]">
-        <section className="mx-auto max-w-2xl rounded-[28px] border border-stone-200 bg-white/80 p-8 text-center shadow-sm dark:border-stone-700 dark:bg-stone-900/80">
-          <p className="section-kicker">Already finished</p>
-          <h1 className="mt-3 text-3xl font-black">You’ve completed this challenge.</h1>
-          <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">Finished challenges leave your practice list so you can focus on new ones.</p>
-          <Link href="/challenges" className="mt-6 inline-flex rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Choose another challenge</Link>
-        </section>
+        <div className="mx-auto max-w-3xl">
+          <section className="rounded-[28px] border border-stone-200 bg-white/80 p-8 text-center shadow-sm dark:border-stone-700 dark:bg-stone-900/80">
+            <p className="section-kicker">Already finished</p>
+            <h1 className="mt-3 text-3xl font-black">You’ve completed this challenge.</h1>
+            <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">You can review your attempts below or submit another attempt. Finished challenges leave your practice list so you can focus on new ones.</p>
+            <Link href="/challenges" className="mt-6 inline-flex rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Choose another challenge</Link>
+          </section>
+          {submissionPanel}
+        </div>
       </main>
     );
   }
@@ -154,6 +302,7 @@ export default function ChallengeDetailPage() {
               {completed ? <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Saved to profile</span> : null}
             </div>
             {message ? <p className="mt-3 text-sm text-stone-600 dark:text-stone-300" role="status">{message}</p> : null}
+            {submissionPanel}
           </section>
 
           <aside className="h-fit border-t border-stone-300 pt-5 dark:border-stone-700 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
@@ -163,7 +312,7 @@ export default function ChallengeDetailPage() {
             <Link href={playgroundHref} className="mt-4 inline-flex rounded-md bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900">Open in playground</Link>
             <div className="mt-6 border-t border-stone-200 pt-4 dark:border-stone-700">
               <p className="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">When you’re done</p>
-              <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Check off every step to earn the achievement. Your checklist is saved in this browser.</p>
+              <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">Check off every step to earn the achievement, and submit your actual work below so it can be checked. Your checklist is saved in this browser.</p>
             </div>
           </aside>
         </div>

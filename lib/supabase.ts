@@ -1,6 +1,10 @@
 import { createClient, type User } from "@supabase/supabase-js";
 import type { Level, Track } from "@/lib/content";
 import type { SavedItem, SavedItemType } from "@/lib/saved-items";
+import type {
+  ChallengeSubmissionRecord,
+  ChallengeSubmissionRequest,
+} from "@/lib/challenge-submissions";
 
 export type ProfileRecord = {
   id: string;
@@ -68,14 +72,17 @@ async function enforceAuthActionLimit(action: "login" | "signup" | "password-res
   }
 }
 
-export async function postAccountProgress(payload: Record<string, unknown>) {
+async function postAuthenticated(
+  path: string,
+  payload: Record<string, unknown>,
+) {
   const client = requireSupabase();
   const { data, error } = await client.auth.getSession();
   if (error) throw error;
   const accessToken = data.session?.access_token;
   if (!accessToken) return null;
 
-  const response = await fetch("/api/progress", {
+  const response = await fetch(path, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -105,6 +112,42 @@ export async function postAccountProgress(payload: Record<string, unknown>) {
     throw new Error("We couldn’t read your saved progress. Please try again.");
   }
   return responseBody;
+}
+
+export async function postAccountProgress(payload: Record<string, unknown>) {
+  return postAuthenticated("/api/progress", payload);
+}
+
+export async function getChallengeSubmissions(
+  challengeId: string,
+): Promise<ChallengeSubmissionRecord[]> {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("challenge_submissions")
+    .select(
+      "id, challenge_id, challenge_version, attempt_number, submission_kind, submitted_answer, submission_payload, evaluation_mode, evaluation_status, score, checks_passed, checks_total, feedback, feedback_details, evaluator, evaluator_version, submitted_at, evaluated_at",
+    )
+    .eq("challenge_id", challengeId)
+    .order("submitted_at", { ascending: false })
+    .limit(50);
+
+  if (error) throw error;
+  return (data ?? []) as ChallengeSubmissionRecord[];
+}
+
+export async function submitChallengeSubmission(
+  payload: ChallengeSubmissionRequest,
+): Promise<ChallengeSubmissionRecord | null> {
+  const response = await postAuthenticated(
+    "/api/challenge-submissions",
+    payload as unknown as Record<string, unknown>,
+  );
+  if (!response) return null;
+  const submission = (response as { submission?: unknown }).submission;
+  if (typeof submission !== "object" || submission === null) {
+    throw new Error("We couldn’t read your saved submission. Please try again.");
+  }
+  return submission as ChallengeSubmissionRecord;
 }
 
 function mapProfile(user: User, record?: Partial<ProfileRecord> | null): ProfileRecord {
