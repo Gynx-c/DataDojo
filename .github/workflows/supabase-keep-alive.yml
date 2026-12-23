@@ -1,0 +1,52 @@
+name: Supabase keep-alive
+
+# Free-plan Supabase projects pause after a week of low database activity.
+# This makes one small, real database request every day through the app's
+# public health-check function so the project stays active during testing.
+#
+# Setup (one time):
+#   1. Run supabase/app_health.sql in the Supabase SQL Editor.
+#   2. In GitHub repo Settings -> Secrets and variables -> Actions, add:
+#        SUPABASE_URL       e.g. https://your-project-ref.supabase.co
+#        SUPABASE_ANON_KEY  the project's publishable/anon key
+#   3. This workflow must be on the default branch (main) for the
+#      schedule to run. Use "Run workflow" once to test it manually.
+#
+# Note: GitHub disables scheduled workflows in public repositories after
+# 60 days without repository activity; any push re-enables them.
+
+on:
+  schedule:
+    # Daily at 06:17 UTC (07:17 Africa/Lagos).
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the database health check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY in repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            --request POST \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            "${SUPABASE_URL%/}/rest/v1/rpc/app_health_check")"
+          echo "Database responded at: $response"
+          echo "$response" | grep -Eq '"[0-9]{4}-[0-9]{2}-[0-9]{2}T' || {
+            echo "::error::Unexpected health-check response. Is supabase/app_health.sql applied?"
+            exit 1
+          }
