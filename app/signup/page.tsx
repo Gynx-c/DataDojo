@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useState } from "react";
+import { OAuthButtons } from "@/components/oauth-buttons";
+import { PasswordInput } from "@/components/password-input";
 import { setGuestMode } from "@/lib/guest";
 import { savePendingSignupEmail } from "@/lib/pending-signup-confirmation";
-import { createAccount, getAuthCallbackUrl, isSupabaseConfigured, resendSignupConfirmation } from "@/lib/supabase";
+import { createAccount, getAuthCallbackUrl, isSupabaseConfigured, resendSignupConfirmation, saveAccountProfile } from "@/lib/supabase";
 
 export default function SignUpPage() {
   const [fullName, setFullName] = useState("");
@@ -12,6 +14,7 @@ export default function SignUpPage() {
   const [password, setPassword] = useState("");
   const [bio, setBio] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
   const [pendingEmail, setPendingEmail] = useState("");
@@ -21,8 +24,10 @@ export default function SignUpPage() {
     const file = event.target.files?.[0];
     if (!file) {
       setAvatarPreview(null);
+      setAvatarFile(null);
       return;
     }
+    setAvatarFile(file);
 
     const reader = new FileReader();
     reader.onload = () => setAvatarPreview(String(reader.result ?? ""));
@@ -38,9 +43,27 @@ export default function SignUpPage() {
         password,
         full_name: fullName,
         bio,
-        avatar_url: avatarPreview ?? "",
+        // Never send the preview data URL to Supabase Auth: user metadata is
+        // copied into every access token, so a base64 picture can break all
+        // signed-in requests. The file is uploaded to Storage below when a
+        // session exists, or from the dashboard after email confirmation.
+        avatar_url: "",
         emailRedirectTo: getAuthCallbackUrl(),
       });
+
+      let avatarNotice = "";
+      if (!result.needsEmailConfirmation && avatarFile) {
+        try {
+          await saveAccountProfile(
+            { full_name: fullName, bio, avatar_url: "" },
+            avatarFile,
+          );
+        } catch {
+          avatarNotice = " Your account is ready, but the profile picture could not be saved; add it from your dashboard.";
+        }
+      } else if (result.needsEmailConfirmation && avatarFile) {
+        avatarNotice = " After confirming and signing in, add your profile picture from your dashboard.";
+      }
 
       setStatus("success");
       setPendingEmail(result.needsEmailConfirmation ? email : "");
@@ -56,9 +79,9 @@ export default function SignUpPage() {
       setMessage(
         result.needsEmailConfirmation
           ? confirmationStorageFailed
-            ? `Your account was created and email verification is pending, but this browser couldn’t save the pending status. Check ${email} for the confirmation link.`
-            : `Your account was created. Check ${email} for a confirmation email. If you don’t see it, check your spam folder or resend it below.`
-          : "Your account was created. You can now sign in.",
+            ? `Your account was created and email verification is pending, but this browser couldn’t save the pending status. Check ${email} for the confirmation link.${avatarNotice}`
+            : `Your account was created. Check ${email} for a confirmation email. If you don’t see it, check your spam folder or resend it below.${avatarNotice}`
+          : `Your account was created. You can now sign in.${avatarNotice}`,
       );
       setPassword("");
       if (!result.needsEmailConfirmation) {
@@ -66,6 +89,7 @@ export default function SignUpPage() {
         setEmail("");
         setBio("");
         setAvatarPreview(null);
+        setAvatarFile(null);
       }
     } catch (error) {
       setStatus("error");
@@ -134,7 +158,14 @@ export default function SignUpPage() {
               </Link>
             </div>
 
-            <form className="space-y-5" onSubmit={handleSubmit}>
+            <OAuthButtons
+              onError={(oauthMessage) => {
+                setStatus("error");
+                setMessage(oauthMessage);
+              }}
+            />
+
+            <form className="mt-5 space-y-5" onSubmit={handleSubmit}>
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">Full name</span>
                 <input
@@ -160,11 +191,12 @@ export default function SignUpPage() {
 
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">Password</span>
-                <input
-                  type="password"
+                <PasswordInput
                   required
+                  minLength={8}
+                  autoComplete="new-password"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={setPassword}
                   className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-50"
                   placeholder="Create a password"
                 />
@@ -188,7 +220,7 @@ export default function SignUpPage() {
                     Upload
                   </span>
                 </label>
-                <input type="file" accept="image/*" onChange={handleAvatarChange} className="mt-3 hidden" id="avatar-upload" />
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} className="mt-3 hidden" id="avatar-upload" />
                 <label htmlFor="avatar-upload" className="mt-4 flex cursor-pointer items-center justify-center rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-600 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-300">
                   Choose an image
                 </label>
