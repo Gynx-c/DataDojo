@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ACCOUNT_DELETION_MAILTO, SUPPORT_EMAIL } from "@/lib/support";
 
 export const metadata: Metadata = {
   title: "Privacy | DataDojo",
@@ -44,7 +45,14 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Requesting deletion</h2>
             <p className="mt-3">
-              DataDojo does not yet have a live support inbox or account-deletion request process. Do not create an account with information you may need removed; a working contact method will be published here when one is available.
+              To request deletion, email{" "}
+              <a className="font-semibold text-stone-900 underline underline-offset-4 dark:text-stone-50" href={ACCOUNT_DELETION_MAILTO}>
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              from the email address on your account, using the subject “Account deletion request”. We may ask you to verify ownership before processing the request.
+            </p>
+            <p className="mt-3">
+              After verification, we will delete your authentication account and associated profile, learning progress, challenge submissions, saved items, and uploaded avatar files, normally within seven days, and confirm completion by email. Limited records may remain for a short period in backups or security logs where required. Guest data stored only in your browser is removed by clearing that browser&apos;s site data.
             </p>
           </section>
         </div>

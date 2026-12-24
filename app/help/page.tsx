@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 export const metadata: Metadata = {
   title: "Help | DataDojo",
@@ -39,14 +40,18 @@ export default function HelpPage() {
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">I forgot my password or did not receive a confirmation email.</h2>
             <p className="mt-3">
-              Use the password reset option on the login page. Check your spam folder for confirmation email. If the issue continues, the current support channel is a demo email address, not a formal support ticket system.
+              Use the password reset option on the login page and check your spam folder for the confirmation email. If the issue continues, email DataDojo Support from your account address and include the error message you saw. Never send your password or a sign-in code.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">How do I get support?</h2>
             <p className="mt-3">
-              Visit the <Link className="font-semibold underline underline-offset-4" href="/contact">contact page</Link> for the current demo support address. DataDojo does not currently have a support ticket system.
+              Email{" "}
+              <a className="font-semibold underline underline-offset-4" href={supportMailto()}>
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              or visit the <Link className="font-semibold underline underline-offset-4" href="/contact">contact page</Link>. We aim to respond within three business days.
             </p>
           </section>
         </div>

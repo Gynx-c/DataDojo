@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/support";
 
 export const metadata: Metadata = {
   title: "Accessibility | DataDojo",
@@ -31,7 +32,14 @@ export default function AccessibilityPage() {
           <section>
             <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">Report an issue</h2>
             <p className="mt-3">
-              DataDojo does not yet have a live accessibility reporting channel. A working contact method will be published here when one is available.
+              Email{" "}
+              <a
+                className="font-semibold text-stone-900 underline underline-offset-4 dark:text-stone-50"
+                href={supportMailto("Accessibility issue")}
+              >
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              with the subject “Accessibility issue”. Please include the page address, what blocked you, your device and browser, and any assistive technology you were using. We aim to respond within three business days.
             </p>
           </section>
         </div>
