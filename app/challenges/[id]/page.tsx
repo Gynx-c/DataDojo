@@ -71,8 +71,16 @@ export default function ChallengeDetailPage() {
       .then(async (hasAccount) => {
         setSignedIn(hasAccount);
         if (hasAccount) {
-          const results = await getChallengeResults();
-          setCompleted(results.some((result) => result.challenge_id === challenge.id));
+          try {
+            const results = await getChallengeResults();
+            setCompleted(results.some((result) => result.challenge_id === challenge.id));
+          } catch (error) {
+            // A history lookup failure must not lock the user out of the
+            // challenge itself; fall back to this browser's record.
+            console.error("Could not load saved challenge results", error);
+            setCompleted(getLocalCompletedChallengeIds().includes(challenge.id));
+            setMessage("Could not check your saved challenge history, so this page is using this browser’s record for now. Refresh to try again.");
+          }
           try {
             setSubmissions(await getChallengeSubmissions(challenge.id));
           } catch {
@@ -84,7 +92,14 @@ export default function ChallengeDetailPage() {
         }
         setSubmissionsLoaded(true);
       })
-      .catch(() => setMessage("Could not check saved challenge history. Refresh the page or check your internet connection."))
+      .catch((error) => {
+        console.error("Could not check signed-in challenge history", error);
+        setSignedIn(false);
+        setCompleted(getLocalCompletedChallengeIds().includes(challenge.id));
+        setSubmissions(getGuestChallengeSubmissions(challenge.id));
+        setSubmissionsLoaded(true);
+        setMessage("Could not check your saved challenge history, so this page is using this browser’s record for now. Refresh to try again.");
+      })
       .finally(() => setCompletionChecked(true));
   }, [challenge]);
 
@@ -170,11 +185,6 @@ export default function ChallengeDetailPage() {
     return <main className="mx-auto max-w-3xl px-4 py-16 text-stone-600 dark:text-stone-300" role="status">Loading your challenge history...</main>;
   }
 
-  if (message.startsWith("Could not check saved challenge history")) {
-    return <main className="mx-auto max-w-3xl px-4 py-16"><p className="text-sm text-rose-700 dark:text-rose-300" role="alert">{message}</p><BackButton label="← Back to challenges" className="mt-4 inline-block text-sm font-semibold text-emerald-800 dark:text-emerald-300" /></main>;
-  }
-
-
   const submissionPanel = (
     <section className="mt-10 border-t border-stone-300 pt-7 text-left dark:border-stone-700" aria-labelledby="submit-work-heading">
       <p className="section-kicker">Your submission</p>
@@ -252,6 +262,7 @@ export default function ChallengeDetailPage() {
             <p className="section-kicker">Already finished</p>
             <h1 className="mt-3 text-3xl font-black">You’ve completed this challenge.</h1>
             <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-300">You can review your attempts below or submit another attempt. Finished challenges leave your practice list so you can focus on new ones.</p>
+            {message ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{message}</p> : null}
             <Link href="/challenges" className="mt-6 inline-flex rounded-md bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white">Choose another challenge</Link>
           </section>
           {submissionPanel}
@@ -271,6 +282,7 @@ export default function ChallengeDetailPage() {
           <p className="section-kicker">{challenge.tool} · {challenge.difficulty} · {challenge.duration} workflow</p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">{challenge.title}</h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-stone-600 dark:text-stone-300">{challenge.scenario}</p>
+          {message ? <p className="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert">{message}</p> : null}
         </header>
 
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_290px]">
@@ -301,7 +313,7 @@ export default function ChallengeDetailPage() {
               </button>
               {completed ? <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Saved to profile</span> : null}
             </div>
-            {message ? <p className="mt-3 text-sm text-stone-600 dark:text-stone-300" role="status">{message}</p> : null}
+            {message && !message.startsWith("Could not check your saved challenge history") ? <p className="mt-3 text-sm text-stone-600 dark:text-stone-300" role="status">{message}</p> : null}
             {submissionPanel}
           </section>
 
