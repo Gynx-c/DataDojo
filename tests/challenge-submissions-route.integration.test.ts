@@ -3,7 +3,12 @@ import { challenges } from "@/lib/challenges";
 
 const mocks = vi.hoisted(() => {
   const rpc = vi.fn();
-  const client = { rpc };
+  const updateEq = vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) }));
+  const from = vi.fn(() => ({
+    update: vi.fn(() => ({ eq: updateEq })),
+    upsert: vi.fn(async () => ({ error: null })),
+  }));
+  const client = { rpc, from };
   const account = { client, userId: "authenticated-user" };
   return {
     rpc,
@@ -76,7 +81,7 @@ beforeEach(() => {
 });
 
 describe("challenge submissions API route", () => {
-  it("stores the attempt against the authenticated user as pending", async () => {
+  it("stores the attempt and checks it automatically", async () => {
     const response = await POST(requestWithBody(validBody()));
 
     expect(response.status).toBe(201);
@@ -92,7 +97,8 @@ describe("challenge submissions API route", () => {
       }),
     );
     const body = await response.json();
-    expect(body.submission.evaluation_status).toBe("pending");
+    expect(["passed", "failed"]).toContain(body.submission.evaluation_status);
+    expect(body.submission.evaluator).toBe("server_sql");
     expect(body.submission).not.toHaveProperty("already_existed");
     expect(body.submission).not.toHaveProperty("user_id");
   });
