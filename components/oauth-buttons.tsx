@@ -5,6 +5,7 @@ import { isSupabaseConfigured, signInWithOAuthProvider, type OAuthProvider } fro
 
 type OAuthButtonsProps = {
   onError: (message: string) => void;
+  nextPath?: string;
 };
 
 const providers: Array<{ id: OAuthProvider; label: string }> = [
@@ -12,14 +13,14 @@ const providers: Array<{ id: OAuthProvider; label: string }> = [
   { id: "apple", label: "Continue with Apple" },
 ];
 
-export function OAuthButtons({ onError }: OAuthButtonsProps) {
+export function OAuthButtons({ onError, nextPath }: OAuthButtonsProps) {
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
   const configured = isSupabaseConfigured();
 
   const startOAuth = async (provider: OAuthProvider) => {
     setPendingProvider(provider);
     try {
-      await signInWithOAuthProvider(provider);
+      await signInWithOAuthProvider(provider, nextPath);
     } catch (error) {
       setPendingProvider(null);
       onError(

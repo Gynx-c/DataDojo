@@ -6,16 +6,14 @@ import { hasSignedInUser } from "@/lib/progressive-quiz-service";
 import { isGuestMode, setGuestMode } from "@/lib/guest";
 import { supabase } from "@/lib/supabase";
 import { LandingPage } from "@/components/landing-page";
-import { useRouter } from "next/navigation";
 
 type HomeRouterProps = {
   guestHome: ReactNode;
 };
 
-type HomeView = "checking" | "public" | "guest" | "error";
+type HomeView = "checking" | "public" | "guest" | "signed-in" | "error";
 
 export function HomeRouter({ guestHome }: HomeRouterProps) {
-  const router = useRouter();
   const [view, setView] = useState<HomeView>("checking");
   const [retryCount, setRetryCount] = useState(0);
 
@@ -25,7 +23,7 @@ export function HomeRouter({ guestHome }: HomeRouterProps) {
       if (!active || isGuestMode()) return;
 
       if (session?.user) {
-        router.replace("/dashboard");
+        setView("signed-in");
       } else if (event === "SIGNED_OUT") {
         setView("public");
       }
@@ -38,7 +36,7 @@ export function HomeRouter({ guestHome }: HomeRouterProps) {
         .then((signedIn) => {
           if (!active) return;
           if (signedIn) {
-            router.replace("/dashboard");
+            setView("signed-in");
           } else {
             setView("public");
           }
@@ -52,9 +50,9 @@ export function HomeRouter({ guestHome }: HomeRouterProps) {
       active = false;
       subscription?.unsubscribe();
     };
-  }, [retryCount, router]);
+  }, [retryCount]);
 
-  if (view === "guest") return guestHome;
+  if (view === "guest" || view === "signed-in") return guestHome;
 
   if (view === "public") {
     return (

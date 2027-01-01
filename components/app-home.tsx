@@ -25,10 +25,6 @@ export default function AppHome() {
             <HeroOrnaments />
             <div className="relative z-10 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
               <div>
-                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white/80 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.26em] text-stone-700 shadow-sm dark:border-stone-700 dark:bg-stone-900/80 dark:text-stone-200">
-                  <span className="h-2 w-2 rounded-full bg-stone-700 dark:bg-stone-200" />
-                  For anyone learning data skills
-                </div>
 
                 <h1 className="max-w-2xl text-5xl font-black leading-[0.92] tracking-[-0.07em] text-stone-900 sm:text-6xl lg:text-[4.6rem] dark:text-stone-50">
                   Learn data skills one step at a time.

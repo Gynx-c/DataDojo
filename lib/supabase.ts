@@ -84,12 +84,12 @@ export function sanitizeAvatarUrlForAuthMetadata(value: string) {
 
 export type OAuthProvider = "google" | "apple";
 
-export async function signInWithOAuthProvider(provider: OAuthProvider) {
+export async function signInWithOAuthProvider(provider: OAuthProvider, nextPath?: string) {
   const client = requireSupabase();
   const { data, error } = await client.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: getAuthCallbackUrl(),
+      redirectTo: nextPath && nextPath !== "/" ? `${getAuthCallbackUrl()}?next=${encodeURIComponent(nextPath)}` : getAuthCallbackUrl(),
       ...(provider === "google"
         ? { queryParams: { prompt: "select_account" } }
         : { scopes: "name email" }),
