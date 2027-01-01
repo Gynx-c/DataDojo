@@ -187,18 +187,16 @@ export async function evaluateSqlChallenge(
   }
   details.push({ check_id: "runs", label: "Query runs", passed: true, message: "Your query ran without errors." });
 
-  const columnsOk =
-    result.columns.length === spec.expectedColumns.length &&
-    result.columns.every(
-      (name, i) => name.trim().toLowerCase() === spec.expectedColumns[i],
-    );
+  // Column aliases are the learner's choice; what matters is returning the
+  // right values in the right positions. Names are shown, not graded.
+  const columnsOk = result.columns.length === spec.expectedColumns.length;
   details.push({
     check_id: "columns",
     label: "Columns",
     passed: columnsOk,
     message: columnsOk
-      ? `Columns match: ${spec.expectedColumns.join(", ")}.`
-      : `Expected columns ${spec.expectedColumns.join(", ")} in that order; got ${result.columns.join(", ") || "none"}.`,
+      ? `Returned ${spec.expectedColumns.length} columns (${spec.expectedColumns.join(", ")}).`
+      : `Expected ${spec.expectedColumns.length} columns (${spec.expectedColumns.join(", ")}); got ${result.columns.length}.`,
   });
 
   const rowsOk =

@@ -20,6 +20,21 @@ describe("SQL challenge evaluator", () => {
     expect(result?.score).toBe(100);
   });
 
+  it("passes a correct answer written a different way with different aliases", async () => {
+    const result = await evaluateSqlChallenge(
+      "sales-cleanup",
+      `WITH clean AS (
+         SELECT id, region, amount,
+                ROW_NUMBER() OVER (PARTITION BY id ORDER BY amount DESC) AS rn
+         FROM sales WHERE amount > 0
+       )
+       SELECT region AS area, ROUND(SUM(amount), 2) AS revenue
+       FROM clean WHERE rn = 1
+       GROUP BY region ORDER BY revenue DESC`,
+    );
+    expect(result?.status).toBe("passed");
+  });
+
   it("fails a cleanup query that double-counts duplicates", async () => {
     const result = await evaluateSqlChallenge(
       "sales-cleanup",
