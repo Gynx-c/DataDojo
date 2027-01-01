@@ -7,8 +7,13 @@ import { PasswordInput } from "@/components/password-input";
 import { setGuestMode } from "@/lib/guest";
 import { savePendingSignupEmail } from "@/lib/pending-signup-confirmation";
 import { isSupabaseConfigured, resendSignupConfirmation, signInToAccount } from "@/lib/supabase";
+import { safeNextPath } from "@/lib/auth-redirect";
 
 export default function LoginPage() {
+  const nextPath =
+    typeof window !== "undefined"
+      ? safeNextPath(new URLSearchParams(window.location.search).get("next"))
+      : "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
@@ -23,7 +28,7 @@ export default function LoginPage() {
       setGuestMode(false);
       setStatus("success");
       setMessage("You’re signed in.");
-      window.location.href = "/";
+      window.location.href = nextPath;
     } catch (error) {
       setStatus("error");
       const errorMessage = error instanceof Error ? error.message : "We couldn’t sign you in.";
@@ -47,7 +52,7 @@ export default function LoginPage() {
 
   const continueAsGuest = () => {
     setGuestMode(true);
-    window.location.href = "/";
+    window.location.href = nextPath;
   };
 
   const handleResendConfirmation = async () => {
@@ -93,6 +98,7 @@ export default function LoginPage() {
 
         <div className="mt-7">
           <OAuthButtons
+            nextPath={nextPath}
             onError={(oauthMessage) => {
               setStatus("error");
               setMessage(oauthMessage);

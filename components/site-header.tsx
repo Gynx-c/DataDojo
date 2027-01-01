@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { loginHref } from "@/lib/auth-redirect";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -214,7 +215,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
           <ThemeToggle />
           {activeVariant === "public" ? (
             <>
-              <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
+              <Link href={loginHref(pathname)} className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
               </Link>
               <Link
@@ -227,7 +228,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
           ) : null}
           {activeVariant === "app" && isLoggedIn === false ? (
             <>
-              <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
+              <Link href={loginHref(pathname)} className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
               </Link>
               <Link
@@ -271,7 +272,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
             <NavigationLinks standaloneItems={standaloneItems} groups={menuGroups} pathname={pathname} onNavigate={handleNavigation} />
             {activeVariant === "public" ? (
               <>
-                <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
+                <Link href={loginHref(pathname)} onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={handleNavigation} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-stone-50 dark:bg-stone-100 dark:text-stone-900">
@@ -281,7 +282,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
             ) : null}
             {activeVariant === "app" && isLoggedIn === false ? (
               <>
-                <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
+                <Link href={loginHref(pathname)} onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={handleNavigation} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-stone-50">
