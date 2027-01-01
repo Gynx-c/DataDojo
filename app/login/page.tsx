@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { OAuthButtons } from "@/components/oauth-buttons";
+import { PasswordInput } from "@/components/password-input";
 import { setGuestMode } from "@/lib/guest";
 import { savePendingSignupEmail } from "@/lib/pending-signup-confirmation";
 import { isSupabaseConfigured, resendSignupConfirmation, signInToAccount } from "@/lib/supabase";
@@ -89,7 +91,16 @@ export default function LoginPage() {
           Access your learning dashboard, progress, and profile settings.
         </p>
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+        <div className="mt-7">
+          <OAuthButtons
+            onError={(oauthMessage) => {
+              setStatus("error");
+              setMessage(oauthMessage);
+            }}
+          />
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           <label className="block">
             <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">Email</span>
             <input
@@ -104,11 +115,11 @@ export default function LoginPage() {
 
           <label className="block">
             <span className="mb-2 block text-sm font-medium text-stone-700 dark:text-stone-200">Password</span>
-            <input
-              type="password"
+            <PasswordInput
               required
+              autoComplete="current-password"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={setPassword}
               placeholder="••••••••"
               className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-50"
             />

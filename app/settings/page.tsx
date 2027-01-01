@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { isGuestMode, setGuestMode as saveGuestMode } from "@/lib/guest";
 import { trackDetails, type Track } from "@/lib/content";
 import {
@@ -23,6 +24,7 @@ import { resetLocalQuizProgress } from "@/lib/progressive-quizzes";
 import { hasSignedInUser, resetQuizProgress } from "@/lib/progressive-quiz-service";
 
 const fieldClassName = "mt-2 w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-900 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-50 dark:focus:border-emerald-400 dark:focus:ring-emerald-950";
+const passwordFieldClassName = fieldClassName.replace("mt-2 ", "");
 const buttonClassName = "rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white";
 
 export default function AccountSettingsPage() {
@@ -316,15 +318,15 @@ export default function AccountSettingsPage() {
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
                   <label className="block text-sm font-semibold text-stone-700 dark:text-stone-200 sm:col-span-2" htmlFor="current-password">
                     Current password
-                    <input id="current-password" type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={fieldClassName} />
+                    <span className="mt-2 block"><PasswordInput id="current-password" required autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} className={passwordFieldClassName} /></span>
                   </label>
                   <label className="block text-sm font-semibold text-stone-700 dark:text-stone-200" htmlFor="new-password">
                     New password
-                    <input id="new-password" type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={fieldClassName} />
+                    <span className="mt-2 block"><PasswordInput id="new-password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={setNewPassword} className={passwordFieldClassName} /></span>
                   </label>
                   <label className="block text-sm font-semibold text-stone-700 dark:text-stone-200" htmlFor="confirm-password">
                     Confirm new password
-                    <input id="confirm-password" type="password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={fieldClassName} />
+                    <span className="mt-2 block"><PasswordInput id="confirm-password" required minLength={8} autoComplete="new-password" value={confirmPassword} onChange={setConfirmPassword} className={passwordFieldClassName} /></span>
                   </label>
                 </div>
                 {passwordError ? <p className="mt-4 text-sm text-rose-700 dark:text-rose-300" role="alert">{passwordError}</p> : null}

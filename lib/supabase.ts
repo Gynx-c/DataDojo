@@ -47,10 +47,56 @@ export function isSupabaseConfigured() {
   return supabase !== null;
 }
 
-export function getAuthCallbackUrl() {
-  const origin = authRedirectOrigin || (typeof window !== "undefined" ? window.location.origin : "");
-  if (!origin) throw new Error("We couldn’t create the email confirmation link. Please try again later.");
+export function resolveAuthCallbackUrl(
+  currentOrigin?: string | null,
+  configuredOrigin = authRedirectOrigin,
+) {
+  // Prefer the origin the learner is actually using. If signup starts on the
+  // deployed site or a LAN address, the confirmation/OAuth return must go
+  // there too; a stale NEXT_PUBLIC_APP_URL=localhost would strand phone users
+  // on a localhost link that points at the phone itself. Supabase still only
+  // honours redirect URLs added to its Auth allow list.
+  const origin = currentOrigin || configuredOrigin;
+  if (!origin) throw new Error("We couldn’t create the sign-in link. Please try again later.");
   return new URL("/auth/callback", origin).toString();
+}
+
+export function getAuthCallbackUrl() {
+  return resolveAuthCallbackUrl(
+    typeof window !== "undefined" ? window.location.origin : null,
+  );
+}
+
+export function sanitizeAvatarUrlForAuthMetadata(value: string) {
+  const avatarUrl = value.trim();
+  // Auth user metadata is copied into every access token. A base64 data URL
+  // can make the Authorization header hundreds of kilobytes and cause the
+  // Supabase gateway to reject every signed-in request. Only short http(s)
+  // URLs (for example a Supabase Storage public URL) belong in metadata.
+  if (!avatarUrl || avatarUrl.length > 2048 || avatarUrl.startsWith("data:")) return "";
+  try {
+    const url = new URL(avatarUrl);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+export type OAuthProvider = "google" | "apple";
+
+export async function signInWithOAuthProvider(provider: OAuthProvider) {
+  const client = requireSupabase();
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: getAuthCallbackUrl(),
+      ...(provider === "google"
+        ? { queryParams: { prompt: "select_account" } }
+        : { scopes: "name email" }),
+    },
+  });
+  if (error) throw error;
+  return data;
 }
 
 export function requireSupabase() {
@@ -154,9 +200,15 @@ function mapProfile(user: User, record?: Partial<ProfileRecord> | null): Profile
   return {
     id: user.id,
     email: user.email ?? "",
-    full_name: record?.full_name ?? user.user_metadata?.full_name ?? "DataDojo learner",
+    full_name:
+      record?.full_name ??
+      user.user_metadata?.full_name ??
+      user.user_metadata?.name ??
+      "DataDojo learner",
     bio: record?.bio ?? user.user_metadata?.bio ?? "",
-    avatar_url: record?.avatar_url ?? user.user_metadata?.avatar_url ?? "",
+    avatar_url: sanitizeAvatarUrlForAuthMetadata(
+      record?.avatar_url ?? user.user_metadata?.avatar_url ?? user.user_metadata?.picture ?? "",
+    ),
     created_at: record?.created_at ?? user.created_at,
   };
 }
@@ -179,7 +231,7 @@ export async function createAccount(profile: {
       data: {
         full_name: profile.full_name,
         bio: profile.bio,
-        avatar_url: profile.avatar_url,
+        avatar_url: sanitizeAvatarUrlForAuthMetadata(profile.avatar_url),
       },
     },
   });
@@ -311,7 +363,7 @@ export async function saveAccountProfile(
   }
   if (bio.length > 500) throw new Error("Your bio must be 500 characters or fewer.");
 
-  let avatarUrl = profile.avatar_url;
+  let avatarUrl = sanitizeAvatarUrlForAuthMetadata(profile.avatar_url);
   let uploadedPath: string | null = null;
   if (avatarFile) {
     const extensions: Record<string, string> = {
@@ -351,7 +403,7 @@ export async function saveAccountProfile(
 
   const warnings: string[] = [];
   const { error: metadataError } = await client.auth.updateUser({
-    data: { full_name: fullName, bio, avatar_url: avatarUrl },
+    data: { full_name: fullName, bio, avatar_url: sanitizeAvatarUrlForAuthMetadata(avatarUrl) },
   });
   if (metadataError) warnings.push("Your profile was saved, but account metadata could not be synchronized.");
 
