@@ -149,7 +149,7 @@ export default function ChallengeDetailPage() {
         const record = recordGuestChallengeSubmission(challenge, answer, checkedSteps);
         setSubmissions((current) => [record, ...current]);
         setAnswer("");
-        setSubmissionMessage(`Attempt ${record.attempt_number} saved in this browser. Automated checking is being built, so it is marked pending for now. Sign in to save attempts to your account.`);
+        setSubmissionMessage(`Attempt ${record.attempt_number} saved in this browser. Sign in to save attempts to your account and get them checked automatically.`);
         return;
       }
       const record = await submitChallengeSubmission({
@@ -169,7 +169,13 @@ export default function ChallengeDetailPage() {
       ]);
       setAnswer("");
       setIdempotencyKey(newIdempotencyKey());
-      setSubmissionMessage(`Attempt ${record.attempt_number} saved to your account. Automated checking is being built, so it is marked pending for now.`);
+      setSubmissionMessage(
+        record.evaluation_status === "passed"
+          ? `Attempt ${record.attempt_number} passed. ${record.feedback ?? ""}`
+          : record.evaluation_status === "failed"
+            ? `Attempt ${record.attempt_number} checked: not yet. ${record.feedback ?? ""}`
+            : `Attempt ${record.attempt_number} saved to your account. Automated checking for this challenge is still being built, so it is marked pending for now.`,
+      );
     } catch (error) {
       setSubmissionMessage(error instanceof Error ? error.message : "We couldn’t save your submission. Check your internet connection and try again.");
     } finally {
@@ -218,7 +224,7 @@ export default function ChallengeDetailPage() {
         </span>
       </div>
       <p className="mt-2 text-sm leading-6 text-stone-600 dark:text-stone-300">
-        Automated checking is being built next. For now your attempt is saved as pending, and the checklist above still marks the challenge complete.
+        SQL challenges are checked automatically when you submit. Other challenges are saved as pending until their checker is built. The checklist above still marks the challenge complete.
       </p>
       {submissionMessage ? <p className="mt-3 text-sm text-stone-700 dark:text-stone-200" role="status">{submissionMessage}</p> : null}
 

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { setGuestMode } from "@/lib/guest";
 import { clearPendingEmailChange, clearPendingSignupEmail, getPendingEmailChange } from "@/lib/pending-signup-confirmation";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { safeNextPath } from "@/lib/auth-redirect";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function AuthCallbackPage() {
           setMessage("Your email was confirmed, but this browser couldn’t clear its saved pending status.");
         }
         setGuestMode(false);
-        router.replace("/");
+        router.replace(safeNextPath(searchParams.get("next")));
         return;
       }
 

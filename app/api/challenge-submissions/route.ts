@@ -8,6 +8,7 @@ import {
 } from "@/lib/server/progress-rate-limit";
 import { authenticateProgressRequest } from "@/lib/server/progress-supabase";
 import { readLimitedBody } from "@/lib/server/read-limited-body";
+import { evaluateSqlChallenge } from "@/lib/server/challenge-evaluator";
 
 export const runtime = "nodejs";
 
@@ -126,8 +127,6 @@ export async function POST(request: Request) {
         p_submission_kind: challenge.submissionKind,
         p_submitted_answer: payload.data.submittedAnswer,
         p_submission_payload: payload.data.submissionPayload,
-        // Stage 2 captures the attempt; automated checking lands in
-        // Stage 3, so every captured attempt starts as pending.
         p_evaluation_mode: "automated",
         p_idempotency_key: payload.data.idempotencyKey,
       },
@@ -144,6 +143,54 @@ export async function POST(request: Request) {
     const alreadyExisted = submission.already_existed === true;
     const record = { ...submission };
     delete record.already_existed;
+
+    // Stage 3: automated checking for challenges with a server checker.
+    // Others stay pending until their checker lands.
+    if (record.evaluation_status === "pending") {
+      const evaluation = await evaluateSqlChallenge(
+        challenge.id,
+        payload.data.submittedAnswer,
+      );
+      if (evaluation) {
+        const evaluatedAt = new Date().toISOString();
+        const { error: updateError } = await account.client
+          .from("challenge_submissions")
+          .update({
+            evaluation_status: evaluation.status,
+            score: evaluation.score,
+            checks_passed: evaluation.checksPassed,
+            checks_total: evaluation.checksTotal,
+            feedback: evaluation.feedback,
+            feedback_details: evaluation.feedbackDetails,
+            evaluator: evaluation.evaluator,
+            evaluator_version: evaluation.evaluatorVersion,
+            evaluated_at: evaluatedAt,
+          })
+          .eq("id", record.id)
+          .eq("user_id", account.userId);
+        if (updateError) throw updateError;
+        Object.assign(record, {
+          evaluation_status: evaluation.status,
+          score: evaluation.score,
+          checks_passed: evaluation.checksPassed,
+          checks_total: evaluation.checksTotal,
+          feedback: evaluation.feedback,
+          feedback_details: evaluation.feedbackDetails,
+          evaluator: evaluation.evaluator,
+          evaluator_version: evaluation.evaluatorVersion,
+          evaluated_at: evaluatedAt,
+        });
+        if (evaluation.status === "passed") {
+          const { error: completionError } = await account.client
+            .from("challenge_results")
+            .upsert(
+              { user_id: account.userId, challenge_id: challenge.id },
+              { onConflict: "user_id,challenge_id", ignoreDuplicates: true },
+            );
+          if (completionError) throw completionError;
+        }
+      }
+    }
     return Response.json(
       { ok: true, submission: record, alreadyExisted },
       { status: alreadyExisted ? 200 : 201 },

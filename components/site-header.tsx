@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { loginHref } from "@/lib/auth-redirect";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -154,9 +156,14 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
     <header data-scrolled={isScrolled} className="site-header sticky top-0 z-50 border-b border-white/60 bg-white/55 shadow-[0_8px_32px_rgba(36,20,52,0.12)] backdrop-blur-2xl dark:border-white/10 dark:bg-stone-950/45">
       <div className="flex w-full items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="DataDojo home" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          <div className="brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg font-bold sm:h-10 sm:w-10 sm:text-xl">
-            道
-          </div>
+          <Image
+            src="/datadojo-logo.png"
+            alt=""
+            width={512}
+            height={512}
+            priority
+            className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-stone-300/60 dark:ring-white/15 sm:h-11 sm:w-11"
+          />
           <div className="min-w-0">
             <div className="truncate text-base font-black tracking-tight text-stone-900 dark:text-stone-50 sm:text-lg">
               DataDojo
@@ -214,7 +221,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
           <ThemeToggle />
           {activeVariant === "public" ? (
             <>
-              <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
+              <Link href={loginHref(pathname)} className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
               </Link>
               <Link
@@ -227,7 +234,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
           ) : null}
           {activeVariant === "app" && isLoggedIn === false ? (
             <>
-              <Link href="/login" className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
+              <Link href={loginHref(pathname)} className="text-sm font-semibold text-stone-700 transition hover:text-stone-900 dark:text-stone-200 dark:hover:text-white">
                 Log in
               </Link>
               <Link
@@ -271,7 +278,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
             <NavigationLinks standaloneItems={standaloneItems} groups={menuGroups} pathname={pathname} onNavigate={handleNavigation} />
             {activeVariant === "public" ? (
               <>
-                <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
+                <Link href={loginHref(pathname)} onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={handleNavigation} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-stone-50 dark:bg-stone-100 dark:text-stone-900">
@@ -281,7 +288,7 @@ export function SiteHeader({ variant }: SiteHeaderProps) {
             ) : null}
             {activeVariant === "app" && isLoggedIn === false ? (
               <>
-                <Link href="/login" onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
+                <Link href={loginHref(pathname)} onClick={handleNavigation} className="rounded-xl px-3 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-stone-800">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={handleNavigation} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-stone-50">
